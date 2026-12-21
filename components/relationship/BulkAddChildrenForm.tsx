@@ -1,5 +1,7 @@
 'use client'
 
+import type { ReactNode } from 'react'
+
 import {
   BulkChildRow,
   emptyBulkChildRow,
@@ -15,6 +17,8 @@ interface BulkAddChildrenFormProps {
   selectedSpouseId: string
   onSpouseChange: (value: string) => void
   processing: boolean
+  parentReady: boolean
+  otherParent: ReactNode
   onSave: () => void
   onCancel: () => void
 }
@@ -26,6 +30,8 @@ export default function BulkAddChildrenForm({
   selectedSpouseId,
   onSpouseChange,
   processing,
+  parentReady,
+  otherParent,
   onSave,
   onCancel
 }: BulkAddChildrenFormProps) {
@@ -47,10 +53,7 @@ export default function BulkAddChildrenForm({
   }
 
   const addRow = () => {
-    onBulkChildrenChange([
-      ...bulkChildren,
-      emptyBulkChildRow(String(bulkChildren.length + 1))
-    ])
+    onBulkChildrenChange([...bulkChildren, emptyBulkChildRow()])
   }
 
   return (
@@ -72,6 +75,8 @@ export default function BulkAddChildrenForm({
             value={selectedSpouseId}
             onChange={(e) => onSpouseChange(e.target.value)}
             className='block w-full max-w-full rounded-lg border border-stone-300 bg-white p-2 text-sm text-stone-900 transition-colors focus:border-sky-500 focus:ring-sky-500 sm:p-2.5'>
+            <option value=''>{t('vip2ChooseParent')}</option>
+            <option value='other'>{t('vip2OtherParent')}</option>
             <option value='unknown'>{t('unknownOtherParent')}</option>
             {spouseOptions.map((rel) => (
               <option key={rel.id} value={rel.targetPerson.id}>
@@ -79,6 +84,7 @@ export default function BulkAddChildrenForm({
               </option>
             ))}
           </select>
+          {otherParent}
         </div>
 
         <div className='space-y-3'>
@@ -92,7 +98,7 @@ export default function BulkAddChildrenForm({
               {/* Header: number + remove */}
               <div className='mb-2.5 flex items-center justify-between'>
                 <span className='rounded-md bg-sky-50 px-2 py-0.5 text-sm font-medium text-sky-600'>
-                  {t('nthChild', { count: index + 1 })}
+                  {index + 1}
                 </span>
                 <button
                   onClick={() => removeRow(index)}
@@ -169,7 +175,10 @@ export default function BulkAddChildrenForm({
           <button
             onClick={onSave}
             disabled={
-              processing || bulkChildren.every((c) => c.name.trim() === '')
+              processing ||
+              !selectedSpouseId ||
+              !parentReady ||
+              bulkChildren.every((c) => c.name.trim() === '')
             }
             className='flex-1 rounded-md bg-sky-600 py-2 text-sm font-medium text-white transition-colors hover:bg-sky-700 disabled:opacity-50 sm:rounded-lg sm:py-2.5'>
             {processing ? t('saving') : t('saveAll')}

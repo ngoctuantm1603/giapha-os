@@ -1,7 +1,7 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { useCallback, useContext, useEffect, useState } from 'react'
+import { useCallback, useContext, useEffect, useRef, useState } from 'react'
 
 import {
   AvatarUrlProvider,
@@ -13,6 +13,7 @@ import { useMemberListView } from '@/context/useMemberListView'
 import { useI18n } from '@/lib/i18n/useI18n'
 import { Person } from '@/types'
 import { NO_SIGNED_AVATAR_URLS } from '@/utils/avatar'
+import type { FamilyKind, SiblingDraft } from '@/utils/familyEntryHelpers'
 import { createLatestGuard } from '@/utils/latestOnly'
 import {
   fetchRelationshipData,
@@ -23,6 +24,7 @@ import { createClient } from '@/utils/supabase/client'
 import { RelationshipNotDeletedError } from '@/utils/writeErrors'
 
 import BulkAddChildrenSection from './relationship/BulkAddChildrenSection'
+import ChildOrderEditor from './relationship/ChildOrderEditor'
 import FamilyEntry from './relationship/FamilyEntry'
 import RelationshipErrorBanner from './relationship/RelationshipErrorBanner'
 import RelationshipList from './relationship/RelationshipList'
@@ -30,6 +32,7 @@ import {
   EnrichedRelationship,
   RelationshipStats
 } from './relationship/relationshipTypes'
+import SiblingSection from './relationship/SiblingSection'
 
 interface RelationshipManagerProps {
   person: Person
@@ -77,6 +80,22 @@ export default function RelationshipManager({
   // Which admin form is open (mutually exclusive)
   const [isAdding, setIsAdding] = useState(false)
   const [isBulk, setIsBulk] = useState(false)
+  const [isOrder, setIsOrder] = useState(false)
+  const [initialKind, setInitialKind] = useState<FamilyKind>('child')
+  const [draft, setDraft] = useState<SiblingDraft | undefined>()
+  const [refresh, setRefresh] = useState(0)
+  const formRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (isAdding || isBulk || isOrder)
+      formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }, [isAdding, isBulk, isOrder])
+  const busy = isAdding || isBulk || isOrder
+  const openAdd = (kind: FamilyKind) => {
+    setDraft(undefined)
+    setInitialKind(kind)
+    setIsAdding(true)
+  }
+
   const [deleteError, setDeleteError] = useState<string | null>(null)
 
   // Only the latest fetch may update the list: when the person changes, a
@@ -122,6 +141,7 @@ export default function RelationshipManager({
 
   const handleSaved = (warning?: string) => {
     setSaveWarning(warning ?? null)
+    setRefresh((x) => x + 1)
     fetchRelationships()
     router.refresh()
   }
@@ -185,6 +205,9 @@ export default function RelationshipManager({
       canEdit={canEdit}
       onPersonClick={handlePersonClick}
       onDelete={handleDelete}
+      onAdd={!busy ? openAdd : undefined}
+      onBulk={!busy ? () => setIsBulk(true) : undefined}
+      onOrder={!busy ? () => setIsOrder(true) : undefined}
     />
   )
 
@@ -198,6 +221,19 @@ export default function RelationshipManager({
         </AvatarUrlProvider>
       )}
 
+      <SiblingSection
+        person={person}
+        relationships={relationships}
+        canEdit={canEdit}
+        refresh={refresh}
+        onPersonClick={handlePersonClick}
+        onAdd={!busy ? () => openAdd('sibling') : undefined}
+        onResume={(d) => {
+          setInitialKind('sibling')
+          setDraft(d)
+          setIsAdding(true)
+        }}
+      />
       {canEdit &&
         relationships.filter(
           (r) => r.direction === 'parent' && r.type === 'biological_child'
@@ -213,52 +249,74 @@ export default function RelationshipManager({
           {t('vipOrphan')}
         </p>
       )}
-      {canEdit && !isAdding && !isBulk && (
+      {canEdit && !busy && (
         <button
           type='button'
-          onClick={() => setIsAdding(true)}
+          onClick={() => openAdd('child')}
           className='btn-primary w-full print:hidden'>
           + {t('vipAddRelative')}
         </button>
       )}
-      {canEdit && !isAdding && !isBulk && saveWarning && (
+      {canEdit && !busy && saveWarning && (
         <RelationshipErrorBanner
           tone='warning'
           error={saveWarning}
           onDismiss={() => setSaveWarning(null)}
         />
       )}
-      {canEdit && !isAdding && !isBulk && deleteError && (
+      {canEdit && !busy && deleteError && (
         <RelationshipErrorBanner
           error={deleteError}
           onDismiss={() => setDeleteError(null)}
         />
       )}
-      {canEdit && isBulk && (
-        <BulkAddChildrenSection
-          person={person}
-          spouseOptions={relationships.filter((r) => r.direction === 'spouse')}
-          open
-          onClose={() => setIsBulk(false)}
-          onSaved={handleSaved}
-        />
-      )}
-      {canEdit && isAdding && (
-        <FamilyEntry
-          key={personId}
-          person={person}
-          relationships={relationships}
-          onCancel={() => setIsAdding(false)}
-          onBulk={() => {
-            setIsAdding(false)
-            setIsBulk(true)
-          }}
-          onSaved={(warning) => {
-            setIsAdding(false)
-            handleSaved(warning)
-          }}
-        />
-      )}
+      <div ref={formRef}>
+        {canEdit && isOrder && (
+          <ChildOrderEditor
+            personId={personId}
+            childPersons={relationships
+              .filter((r) => r.direction === 'child')
+              .map((r) => r.targetPerson)}
+            onCancel={() => setIsOrder(false)}
+            onSaved={() => {
+              setIsOrder(false)
+              handleSaved(t('vip2Saved'))
+            }}
+          />
+        )}
+        {canEdit && isBulk && (
+          <BulkAddChildrenSection
+            person={person}
+            spouseOptions={relationships.filter(
+              (r) => r.direction === 'spouse'
+            )}
+            childPersons={relationships
+              .filter((r) => r.direction === 'child')
+              .map((r) => r.targetPerson)}
+            open
+            onClose={() => setIsBulk(false)}
+            onSaved={handleSaved}
+          />
+        )}
+        {canEdit && isAdding && (
+          <FamilyEntry
+            key={personId + initialKind + (draft?.id ?? '')}
+            initialKind={initialKind}
+            draft={draft}
+            person={person}
+            relationships={relationships}
+            onCancel={() => setIsAdding(false)}
+            onBulk={() => {
+              setIsAdding(false)
+              setIsBulk(true)
+            }}
+            onSaved={(warning) => {
+              setIsAdding(false)
+              handleSaved(warning)
+            }}
+          />
+        )}
+      </div>
     </div>
   )
 }

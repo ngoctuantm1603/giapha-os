@@ -19,7 +19,6 @@ import {
   buildLineageUpdates
 } from '@/utils/generationUpdates'
 import {
-  computeBirthOrders,
   ComputedUpdate,
   computeGenerations,
   computeInLaws
@@ -101,12 +100,11 @@ export default function LineageManager({
 
     try {
       const genMap = computeGenerations(persons, relationships)
-      const orderMap = computeBirthOrders(persons, relationships)
       const inLawMap = computeInLaws(persons, relationships)
 
       const result: ComputedUpdate[] = persons.map((p) => {
         const newGen = genMap.has(p.id) ? genMap.get(p.id)! : null
-        const newOrder = orderMap.has(p.id) ? orderMap.get(p.id)! : null
+        const newOrder = p.birth_order
         const newInLaw = inLawMap.get(p.id) ?? false
 
         return {
@@ -152,7 +150,9 @@ export default function LineageManager({
     setWarning(null)
 
     try {
-      const rows = buildLineageUpdates(updates)
+      const rows = buildLineageUpdates(updates).map(
+        ({ id, generation, is_in_law }) => ({ id, generation, is_in_law })
+      )
       const result = await applyGenerationUpdates(supabase, rows)
       if (result.ok) {
         setApplied(true)

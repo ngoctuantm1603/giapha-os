@@ -30,7 +30,7 @@ import {
 } from '@/utils/eventHelpers'
 import { EVENT_PERSON_COLUMNS, EVENT_PERSON_FILTER } from '@/utils/eventPersons'
 import { fetchAllRowsOrThrow } from '@/utils/supabase/fetchAll'
-import { getIsAdmin, getSupabase } from '@/utils/supabase/queries'
+import { getProfile, getSupabase } from '@/utils/supabase/queries'
 
 /* ── Event type helpers ───────────────────────────────────────────── */
 const eventTypeConfig = {
@@ -58,11 +58,15 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function DashboardLaunchpad() {
-  const [{ t }, isAdmin, supabase] = await Promise.all([
+  const [{ t }, profile, supabase] = await Promise.all([
     getServerTranslations(),
-    getIsAdmin(),
+    getProfile(),
     getSupabase()
   ])
+
+  const isAdmin = profile?.is_active && profile.role === 'admin'
+  const canEdit =
+    profile?.is_active && ['admin', 'editor'].includes(profile.role)
 
   /* ── Fetch events data ────────────────────────────────────────── */
   const [{ data: persons }, { data: customEvents }] = await Promise.all([
@@ -278,6 +282,20 @@ export default async function DashboardLaunchpad() {
           </div>
         </section>
 
+        {canEdit && (
+          <section>
+            <div className={FEATURE_GRID}>
+              <FeatureCard
+                feature={{
+                  title: t('vip2Quality'),
+                  description: t('vip2QualityDesc'),
+                  icon: Info,
+                  href: '/dashboard/quality'
+                }}
+              />
+            </div>
+          </section>
+        )}
         {isAdmin && (
           <section>
             <h3 className='mb-4 font-serif text-xl font-semibold text-stone-800'>

@@ -6,6 +6,7 @@ import DefaultAvatar from '@/components/DefaultAvatar'
 import { EnrichedRelationship } from '@/components/relationship/relationshipTypes'
 import { useAvatarUrl } from '@/context/AvatarUrlContext'
 import { useI18n } from '@/lib/i18n/useI18n'
+import type { FamilyKind } from '@/utils/familyEntryHelpers'
 import { sortRelationshipGroup } from '@/utils/relationshipOrder'
 import { getAvatarBg } from '@/utils/styleHelpers'
 
@@ -15,6 +16,9 @@ interface RelationshipListProps {
   canEdit: boolean
   onPersonClick: (id: string) => void
   onDelete: (relId: string) => void
+  onAdd?: (kind: FamilyKind) => void
+  onBulk?: () => void
+  onOrder?: () => void
 }
 
 const GROUP_ORDER = ['parent', 'spouse', 'child', 'child_in_law'] as const
@@ -24,7 +28,10 @@ export default function RelationshipList({
   isAdmin,
   canEdit,
   onPersonClick,
-  onDelete
+  onDelete,
+  onAdd,
+  onBulk,
+  onOrder
 }: RelationshipListProps) {
   const avatarUrl = useAvatarUrl()
   const { t } = useI18n()
@@ -54,6 +61,15 @@ export default function RelationshipList({
             className='border-b border-stone-100 pb-4 last:border-0'>
             <h4 className='mb-3 flex items-center justify-between text-base font-semibold text-stone-700'>
               {title}
+              {canEdit && group === 'child' && items.length > 0 && (
+                <button
+                  type='button'
+                  className='text-sm text-amber-700 hover:underline print:hidden'
+                  disabled={!onOrder}
+                  onClick={onOrder}>
+                  {t('vip2OrderEdit')}
+                </button>
+              )}
             </h4>
             {items.length > 0 ? (
               <ul className='space-y-3'>
@@ -86,6 +102,16 @@ export default function RelationshipList({
                         <span className='text-sm font-medium text-stone-900'>
                           {rel.targetPerson.full_name}
                         </span>
+                        {group === 'child' &&
+                          rel.targetPerson.birth_order != null && (
+                            <span className='text-xs text-amber-700'>
+                              {rel.targetPerson.birth_order === 1
+                                ? t('firstChild')
+                                : t('nthChild', {
+                                    count: rel.targetPerson.birth_order
+                                  })}
+                            </span>
+                          )}
                         {rel.note && (
                           <span className='mt-0.5 text-sm font-medium text-amber-600 italic'>
                             ({rel.note})
@@ -129,6 +155,55 @@ export default function RelationshipList({
               <p className='text-sm text-stone-500 italic'>
                 {t('noFamilyInfo')}
               </p>
+            )}
+            {canEdit && group !== 'child_in_law' && (
+              <div className='mt-3 flex flex-wrap gap-2 print:hidden'>
+                {group === 'parent' && (
+                  <>
+                    <button
+                      type='button'
+                      className='btn'
+                      disabled={!onAdd}
+                      onClick={() => onAdd?.('father')}>
+                      + {t('vip2AddFather')}
+                    </button>
+                    <button
+                      type='button'
+                      className='btn'
+                      disabled={!onAdd}
+                      onClick={() => onAdd?.('mother')}>
+                      + {t('vip2AddMother')}
+                    </button>
+                  </>
+                )}
+                {group === 'spouse' && (
+                  <button
+                    type='button'
+                    className='btn'
+                    disabled={!onAdd}
+                    onClick={() => onAdd?.('spouse')}>
+                    + {t('vip2AddSpouse')}
+                  </button>
+                )}
+                {group === 'child' && (
+                  <>
+                    <button
+                      type='button'
+                      className='btn'
+                      disabled={!onAdd}
+                      onClick={() => onAdd?.('child')}>
+                      + {t('vip2AddChild')}
+                    </button>
+                    <button
+                      type='button'
+                      className='btn'
+                      disabled={!onBulk}
+                      onClick={onBulk}>
+                      {t('vipBulk')}
+                    </button>
+                  </>
+                )}
+              </div>
             )}
           </div>
         )

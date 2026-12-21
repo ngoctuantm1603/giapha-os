@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import BulkAddChildrenForm from '@/components/relationship/BulkAddChildrenForm'
 import {
@@ -11,11 +11,22 @@ import {
 import type { TranslationKey } from '@/lib/i18n/messages'
 import { useI18n } from '@/lib/i18n/useI18n'
 import { Person } from '@/types'
+import {
+  defaultOtherParent,
+  validOrder,
+  type ParentSpec
+} from '@/utils/familyEntryHelpers'
+import { PERSON_PICKER_COLUMNS } from '@/utils/personColumns'
 import { createClient } from '@/utils/supabase/client'
+import { fetchAllRows } from '@/utils/supabase/fetchAll'
+
+import type { PickerPerson } from './AddRelationshipForm'
+import InlineParentPicker from './InlineParentPicker'
 
 interface BulkAddChildrenSectionProps {
   person: Person
   spouseOptions: EnrichedRelationship[]
+  childPersons: Person[]
   open: boolean
   onClose: () => void
   onSaved: () => void
@@ -24,18 +35,49 @@ interface BulkAddChildrenSectionProps {
 export default function BulkAddChildrenSection({
   person,
   spouseOptions,
+  childPersons,
   open,
   onClose,
   onSaved
 }: BulkAddChildrenSectionProps) {
   const { t } = useI18n()
-  const supabase = createClient()
+  const [supabase] = useState(createClient)
   const personId = person.id
 
-  const [selectedSpouseId, setSelectedSpouseId] = useState<string>('unknown')
+  const [selectedSpouseId, setSelectedSpouseId] = useState<string>(() =>
+    defaultOtherParent(person, spouseOptions)
+  )
   const [bulkChildren, setBulkChildren] = useState<BulkChildRow[]>([
     emptyBulkChildRow()
   ])
+  const [other, setOther] = useState<ParentSpec | undefined>()
+  const [people, setPeople] = useState<PickerPerson[]>([])
+  const [peopleError, setPeopleError] = useState(false)
+  useEffect(() => {
+    if (selectedSpouseId !== 'other') return
+    let active = true
+    fetchAllRows<PickerPerson>((from, to) =>
+      supabase
+        .from('persons')
+        .select(PERSON_PICKER_COLUMNS)
+        .neq('id', personId)
+        .order('full_name')
+        .order('id')
+        .range(from, to)
+    )
+      .then((r) => {
+        if (active) {
+          setPeople(r.data)
+          setPeopleError(Boolean(r.error))
+        }
+      })
+      .catch(() => {
+        if (active) setPeopleError(true)
+      })
+    return () => {
+      active = false
+    }
+  }, [selectedSpouseId, supabase, personId])
   const [processing, setProcessing] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -45,7 +87,12 @@ export default function BulkAddChildrenSection({
   }
 
   const handleSave = async () => {
-    if (processing) return
+    if (
+      processing ||
+      !selectedSpouseId ||
+      (selectedSpouseId === 'other' && !other?.target_id)
+    )
+      return
     // Filter out rows without a name
     const validChildren = bulkChildren.filter((c) => c.name.trim() !== '')
     if (validChildren.length === 0) {
@@ -60,7 +107,11 @@ export default function BulkAddChildrenSection({
       let created = 0
       const failures: { child: BulkChildRow; error: string }[] = []
       for (const child of validChildren) {
-        const { error: err } = await supabase.rpc('vippro_add_relative', {
+        if (!validOrder(child.birthOrder)) {
+          failures.push({ child, error: t('relationshipInvalidBirthOrder') })
+          continue
+        }
+        const { error: err } = await supabase.rpc('vippro2_add_relative', {
           p_anchor: personId,
           p_kind: 'child',
           p_target: null,
@@ -70,11 +121,14 @@ export default function BulkAddChildrenSection({
             birth_year: child.birthYear || null,
             birth_order: child.birthOrder || null
           },
-          p_parent_ids: spouseOptions.some(
-            (r) => r.targetPerson.id === selectedSpouseId
-          )
-            ? [selectedSpouseId]
-            : [],
+          p_parent_ids:
+            selectedSpouseId === 'other' && other?.target_id
+              ? [other.target_id]
+              : spouseOptions.some(
+                    (r) => r.targetPerson.id === selectedSpouseId
+                  )
+                ? [selectedSpouseId]
+                : [],
           p_type: 'biological_child',
           p_note: '',
           p_allow_duplicate: false,
@@ -144,18 +198,47 @@ export default function BulkAddChildrenSection({
           <span className='whitespace-pre-line'>{error}</span>
         </div>
       )}
+      {childPersons.length > 0 && (
+        <p className='text-sm text-stone-600'>
+          {t('relationChildren')}:{' '}
+          {childPersons
+            .map((c) => c.full_name + ' (' + (c.birth_order ?? '—') + ')')
+            .join(', ')}
+        </p>
+      )}
       <BulkAddChildrenForm
         spouseOptions={spouseOptions}
         bulkChildren={bulkChildren}
         onBulkChildrenChange={setBulkChildren}
         selectedSpouseId={selectedSpouseId}
-        onSpouseChange={setSelectedSpouseId}
+        onSpouseChange={(value) => {
+          setSelectedSpouseId(value)
+          setOther(undefined)
+        }}
+        parentReady={selectedSpouseId !== 'other' || Boolean(other?.target_id)}
+        otherParent={
+          selectedSpouseId === 'other' ? (
+            <>
+              {peopleError ? (
+                <p role='alert'>{t('vipLoadError')}</p>
+              ) : (
+                <InlineParentPicker
+                  kind={person.gender === 'female' ? 'father' : 'mother'}
+                  people={people}
+                  value={other}
+                  onChange={setOther}
+                  allowNew={false}
+                />
+              )}
+            </>
+          ) : null
+        }
         processing={processing}
         onSave={handleSave}
         onCancel={() => {
           onClose()
           setBulkChildren([emptyBulkChildRow()])
-          setSelectedSpouseId('unknown')
+          setSelectedSpouseId(defaultOtherParent(person, spouseOptions))
         }}
       />
     </>

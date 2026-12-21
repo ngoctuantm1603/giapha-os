@@ -29,7 +29,7 @@ export interface BulkChildRow {
   isProcessing: boolean
 }
 
-export function emptyBulkChildRow(birthOrder = '1'): BulkChildRow {
+export function emptyBulkChildRow(birthOrder = ''): BulkChildRow {
   return {
     id: `row-${Math.random().toString(36).slice(2, 10)}`,
     name: '',

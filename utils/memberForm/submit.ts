@@ -246,7 +246,9 @@ export async function submitMemberForm(ctx: MemberFormSubmitContext) {
           ? t('personChanged')
           : err instanceof PersonNotUpdatedError
             ? t('personNotUpdated')
-            : (err as Error).message || t('saveMemberError')
+            : (err as Error).message === 'vip2DuplicateOrder'
+              ? t('vip2DuplicateOrder')
+              : (err as Error).message || t('saveMemberError')
     )
   } finally {
     setLoading(false)

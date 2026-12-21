@@ -96,7 +96,7 @@ export default async function LineagePage() {
                   {t('lineageBirthOrderCardTitle')}
                 </h3>
                 <p className='text-sm leading-relaxed text-stone-500'>
-                  {t('lineageBirthOrderCardText')}
+                  {t('vip2PreserveOrders')}
                 </p>
               </div>
             </div>

@@ -19,7 +19,8 @@ Phù hợp với người Việt Nam.
 | [Cài đặt](docs/vi/cai-dat.md)                  | Tạo database Supabase, deploy Vercel, chạy local, Docker, lỗi khi đăng ký |
 | [Tài khoản và đăng nhập](docs/vi/tai-khoan.md) | Tài khoản đầu tiên, duyệt tài khoản mới, email thông báo, Google/Facebook |
 | [Nâng cấp](docs/vi/nang-cap.md)                | Nâng cấp trong Dashboard, migration database, cập nhật source code        |
-| [Hướng dẫn Gia Phả VIP PRO](docs/vi/vip-pro.md) | Khai báo gia đình, nối hồ sơ, phân quyền, ảnh minh họa |
+| [Hướng dẫn Gia Phả VIP PRO 2.0](docs/vi/vip-pro-2.md) | Khai báo gia đình, chọn cha mẹ, thứ tự sinh, nháp và kiểm tra dữ liệu |
+| [Hướng dẫn Gia Phả VIP PRO](docs/vi/vip-pro.md) | Hướng dẫn phiên bản đầu |
 | [Tính năng chi tiết](docs/vi/tinh-nang.md)     | Âm lịch và ngày giỗ, file .ics, kiểm tra dữ liệu, sao lưu, ảnh            |
 | [GEDCOM](docs/vi/gedcom.md)                    | Xuất/nhập GEDCOM với Gramps, MyHeritage và các chương trình khác          |
 
