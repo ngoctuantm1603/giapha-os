@@ -124,10 +124,45 @@ export default function FamilyTree({
     ]
   )
 
+  const actualParents = useMemo(() => {
+    const map = new Map<string, Set<string>>()
+    for (const link of relationships) {
+      if (link.type !== 'biological_child' && link.type !== 'adopted_child')
+        continue
+      const parents = map.get(link.person_b) ?? new Set<string>()
+      parents.add(link.person_a)
+      map.set(link.person_b, parents)
+    }
+    return map
+  }, [relationships])
+
   const getTreeData = useCallback(
-    (personId: string) =>
-      getFilteredTreeData(personId, personsMap, adj, filters),
-    [personsMap, adj, filters]
+    (personId: string) => {
+      const data = getFilteredTreeData(personId, personsMap, adj, filters)
+      const visible = new Set([
+        personId,
+        ...data.spouses.map((s) => s.person.id)
+      ])
+      return {
+        ...data,
+        children: data.children.map((child) => {
+          const actual = actualParents.get(child.id) ?? new Set<string>()
+          const differs =
+            actual.size !== visible.size ||
+            [...actual].some((p) => !visible.has(p))
+          return {
+            ...child,
+            parentLabel: differs
+              ? [...actual]
+                  .map((p) => personsMap.get(p)?.full_name)
+                  .filter(Boolean)
+                  .join(' & ')
+              : undefined
+          }
+        })
+      }
+    },
+    [personsMap, adj, filters, actualParents]
   )
 
   // Branches from `autoCollapseLevel` down start collapsed. This is computed

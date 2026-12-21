@@ -7,6 +7,7 @@ import {
   Database,
   Flower2,
   GitMerge,
+  History,
   Image as ImageIcon,
   Info,
   ListOrdered,
@@ -125,6 +126,12 @@ export default async function DashboardLaunchpad() {
   ]
 
   const adminFeatures: Feature[] = [
+    {
+      title: t('vipHistory'),
+      description: t('vipHistory'),
+      icon: History,
+      href: '/dashboard/history'
+    },
     {
       title: t('manageUsers'),
       description: t('manageUsersDescription'),

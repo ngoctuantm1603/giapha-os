@@ -115,6 +115,17 @@ describe('member write actions', () => {
 })
 
 describe('deleteMemberProfile', () => {
+  beforeEach(() => {
+    profile = { role: 'admin', is_active: true }
+  })
+
+  test('refuses an active editor before accessing member rows', async () => {
+    profile = { role: 'editor', is_active: true }
+    expect(await deleteMemberProfile(MEMBER_ID)).toEqual({
+      error: vi.memberDeleteAccessDenied
+    })
+    expect(calls).toEqual([])
+  })
   test('refuses an id that is not a UUID', async () => {
     expect(await deleteMemberProfile('1; drop table persons')).toEqual({
       error: vi.invalidProfile

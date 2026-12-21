@@ -252,7 +252,8 @@ DROP POLICY IF EXISTS "Admins and Editors can delete persons" ON public.persons;
 
 CREATE POLICY "Admins and Editors can insert persons" ON public.persons FOR INSERT TO authenticated WITH CHECK (public.is_admin() OR public.is_editor());
 CREATE POLICY "Admins and Editors can update persons" ON public.persons FOR UPDATE TO authenticated USING (public.is_admin() OR public.is_editor()) WITH CHECK (public.is_admin() OR public.is_editor());
-CREATE POLICY "Admins and Editors can delete persons" ON public.persons FOR DELETE TO authenticated USING (public.is_admin() OR public.is_editor());
+DROP POLICY IF EXISTS "Admins can delete persons" ON public.persons;
+CREATE POLICY "Admins can delete persons" ON public.persons FOR DELETE TO authenticated USING (public.is_admin());
 
 -- PERSON_DETAILS_PRIVATE POLICIES
 DROP POLICY IF EXISTS "Admins can view private details" ON public.person_details_private;
@@ -610,23 +611,23 @@ DROP POLICY IF EXISTS "Enable read access for all users" ON public.gallery_items
 DROP POLICY IF EXISTS "Active users can view gallery" ON public.gallery_items;
 CREATE POLICY "Active users can view gallery" ON public.gallery_items FOR SELECT TO authenticated USING (public.is_active_user());
 
--- Policy: chỉ admin quản lý file gallery; member/editor chỉ xem.
+-- Policy: admin và editor quản lý gallery; member chỉ xem.
 DROP POLICY IF EXISTS "Enable insert for authenticated users only" ON public.gallery_items;
 DROP POLICY IF EXISTS "Active users can insert gallery" ON public.gallery_items;
 DROP POLICY IF EXISTS "Admins can insert gallery" ON public.gallery_items;
-CREATE POLICY "Admins can insert gallery" ON public.gallery_items FOR INSERT TO authenticated WITH CHECK (public.is_admin() AND auth.uid() = created_by);
+CREATE POLICY "Admins can insert gallery" ON public.gallery_items FOR INSERT TO authenticated WITH CHECK ((public.is_admin() OR public.is_editor()) AND auth.uid() = created_by);
 
 -- Policy: Chỉ admin hoặc người tạo mới được sửa
 DROP POLICY IF EXISTS "Enable update for admin and owner" ON public.gallery_items;
 DROP POLICY IF EXISTS "Active users can update gallery" ON public.gallery_items;
 DROP POLICY IF EXISTS "Admins can update gallery" ON public.gallery_items;
-CREATE POLICY "Admins can update gallery" ON public.gallery_items FOR UPDATE TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
+CREATE POLICY "Admins can update gallery" ON public.gallery_items FOR UPDATE TO authenticated USING (public.is_admin() OR public.is_editor()) WITH CHECK (public.is_admin() OR public.is_editor());
 
 -- Policy: Chỉ admin hoặc người tạo mới được xóa
 DROP POLICY IF EXISTS "Enable delete for admin and owner" ON public.gallery_items;
 DROP POLICY IF EXISTS "Active users can delete gallery" ON public.gallery_items;
 DROP POLICY IF EXISTS "Admins can delete gallery" ON public.gallery_items;
-CREATE POLICY "Admins can delete gallery" ON public.gallery_items FOR DELETE TO authenticated USING (public.is_admin());
+CREATE POLICY "Admins can delete gallery" ON public.gallery_items FOR DELETE TO authenticated USING (public.is_admin() OR public.is_editor());
 
 -- Members tagged in a gallery photo (many to many). Same access as gallery_items.
 CREATE TABLE IF NOT EXISTS public.gallery_item_persons (
@@ -640,11 +641,11 @@ ALTER TABLE public.gallery_item_persons ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "Active users can view gallery tags" ON public.gallery_item_persons;
 CREATE POLICY "Active users can view gallery tags" ON public.gallery_item_persons FOR SELECT TO authenticated USING (public.is_active_user());
 DROP POLICY IF EXISTS "Admins can insert gallery tags" ON public.gallery_item_persons;
-CREATE POLICY "Admins can insert gallery tags" ON public.gallery_item_persons FOR INSERT TO authenticated WITH CHECK (public.is_admin());
+CREATE POLICY "Admins can insert gallery tags" ON public.gallery_item_persons FOR INSERT TO authenticated WITH CHECK (public.is_admin() OR public.is_editor());
 DROP POLICY IF EXISTS "Admins can update gallery tags" ON public.gallery_item_persons;
-CREATE POLICY "Admins can update gallery tags" ON public.gallery_item_persons FOR UPDATE TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
+CREATE POLICY "Admins can update gallery tags" ON public.gallery_item_persons FOR UPDATE TO authenticated USING (public.is_admin() OR public.is_editor()) WITH CHECK (public.is_admin() OR public.is_editor());
 DROP POLICY IF EXISTS "Admins can delete gallery tags" ON public.gallery_item_persons;
-CREATE POLICY "Admins can delete gallery tags" ON public.gallery_item_persons FOR DELETE TO authenticated USING (public.is_admin());
+CREATE POLICY "Admins can delete gallery tags" ON public.gallery_item_persons FOR DELETE TO authenticated USING (public.is_admin() OR public.is_editor());
 
 -- ========================================================
 -- 10. STORAGE BUCKETS
@@ -676,7 +677,7 @@ DROP POLICY IF EXISTS "Admins can upload gallery files" ON storage.objects;
 CREATE POLICY "Admins can upload gallery files"
 ON storage.objects FOR INSERT
 TO authenticated
-WITH CHECK ( bucket_id = 'gallery' AND public.is_admin() );
+WITH CHECK ( bucket_id = 'gallery' AND (public.is_admin() OR public.is_editor()) );
 
 DROP POLICY IF EXISTS "Admin and owner can update" ON storage.objects;
 DROP POLICY IF EXISTS "Active users can update gallery files" ON storage.objects;
@@ -684,8 +685,8 @@ DROP POLICY IF EXISTS "Admins can update gallery files" ON storage.objects;
 CREATE POLICY "Admins can update gallery files"
 ON storage.objects FOR UPDATE
 TO authenticated
-USING ( bucket_id = 'gallery' AND public.is_admin() )
-WITH CHECK ( bucket_id = 'gallery' AND public.is_admin() );
+USING ( bucket_id = 'gallery' AND (public.is_admin() OR public.is_editor()) )
+WITH CHECK ( bucket_id = 'gallery' AND (public.is_admin() OR public.is_editor()) );
 
 DROP POLICY IF EXISTS "Admin and owner can delete" ON storage.objects;
 DROP POLICY IF EXISTS "Active users can delete gallery files" ON storage.objects;
@@ -693,7 +694,7 @@ DROP POLICY IF EXISTS "Admins can delete gallery files" ON storage.objects;
 CREATE POLICY "Admins can delete gallery files"
 ON storage.objects FOR DELETE
 TO authenticated
-USING ( bucket_id = 'gallery' AND public.is_admin() );
+USING ( bucket_id = 'gallery' AND (public.is_admin() OR public.is_editor()) );
 
 -- ========================================================
 -- 11. TABLE GRANTS FOR THE DATA API

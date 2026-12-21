@@ -28,10 +28,7 @@ export async function deleteMemberProfile(memberId: string) {
 
   const [profile, supabase] = await Promise.all([getProfile(), getSupabase()])
 
-  if (
-    !profile?.is_active ||
-    (profile.role !== 'admin' && profile.role !== 'editor')
-  ) {
+  if (!profile?.is_active || profile.role !== 'admin') {
     return {
       error: t('memberDeleteAccessDenied')
     }

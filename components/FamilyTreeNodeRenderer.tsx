@@ -13,7 +13,7 @@ import FamilyNodeCard from './FamilyNodeCard'
 interface TreeData {
   person: Person | null
   spouses: { person: Person }[]
-  children: { id: string }[]
+  children: { id: string; parentLabel?: string }[]
 }
 
 /** Everything nodes share; a new object re-renders the whole tree. */
@@ -69,16 +69,19 @@ export function TreeExpandToggle({
  */
 const TreeNode = memo(function TreeNode({
   personId,
+  parentLabel,
   level,
   ancestors,
   ctx
 }: {
   personId: string
+  parentLabel?: string
   level: number
   /** Ids on the path from the root, to stop at circular relationships. */
   ancestors: ReadonlySet<string>
   ctx: TreeRenderContext
 }) {
+  const { t } = useI18n()
   const { collapseStore, autoCollapsed } = ctx
   const branch = useSyncExternalStore(
     collapseStore.subscribe,
@@ -103,6 +106,11 @@ const TreeNode = memo(function TreeNode({
       <div
         className='node-container inline-flex flex-col items-center'
         data-level={level}>
+        {parentLabel && (
+          <p className='mb-1 max-w-52 rounded-md border border-amber-200 bg-amber-50 px-2 py-1 text-sm text-amber-800'>
+            {t('childOf', { parents: parentLabel })}
+          </p>
+        )}
         {/* Main Person & Spouses Row */}
         <div
           className={`relative z-10 flex h-full items-stretch ${ctx.showAvatar ? 'rounded-2xl border border-stone-200/80 bg-white' : ''}`}>
@@ -138,6 +146,7 @@ const TreeNode = memo(function TreeNode({
             <TreeNode
               key={child.id}
               personId={child.id}
+              parentLabel={child.parentLabel}
               level={level + 1}
               ancestors={path}
               ctx={ctx}

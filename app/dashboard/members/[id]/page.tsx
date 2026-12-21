@@ -94,10 +94,12 @@ export default async function MemberDetailPage({ params }: PageProps) {
                 className='btn w-full flex-1 sm:w-auto sm:flex-none'>
                 {t('editMember')}
               </Link>
-              <DeleteMemberButton
-                memberId={id}
-                className='flex-1 sm:flex-none'
-              />
+              {isAdmin && (
+                <DeleteMemberButton
+                  memberId={id}
+                  className='flex-1 sm:flex-none'
+                />
+              )}
             </>
           )}
         </div>

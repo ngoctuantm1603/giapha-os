@@ -59,7 +59,7 @@ export default function BulkAddChildrenForm({
         {t('addBulkChildren')}
       </h4>
 
-      <div className='space-y-4'>
+      <fieldset disabled={processing} className='space-y-4'>
         <div>
           <label
             htmlFor='bulk-spouse'
@@ -180,7 +180,7 @@ export default function BulkAddChildrenForm({
             {t('cancel')}
           </button>
         </div>
-      </div>
+      </fieldset>
     </div>
   )
 }

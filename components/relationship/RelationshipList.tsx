@@ -46,7 +46,7 @@ export default function RelationshipList({
         if (group === 'child') title = t('relationChildren')
         if (group === 'child_in_law') title = t('relationInLawChildren')
 
-        if (items.length === 0 && !isAdmin) return null // Hide empty sections for members? Or show empty state?
+        if (items.length === 0 && !isAdmin && !canEdit) return null // Hide empty sections for members? Or show empty state?
 
         return (
           <div

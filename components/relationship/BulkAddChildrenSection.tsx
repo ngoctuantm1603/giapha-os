@@ -8,14 +8,9 @@ import {
   emptyBulkChildRow,
   EnrichedRelationship
 } from '@/components/relationship/relationshipTypes'
+import type { TranslationKey } from '@/lib/i18n/messages'
 import { useI18n } from '@/lib/i18n/useI18n'
 import { Person } from '@/types'
-import { TextTooLongError } from '@/utils/limits'
-import { bulkCreateChildren } from '@/utils/relationshipMutations'
-import {
-  relationshipErrorKey,
-  RelationshipValidationError
-} from '@/utils/relationshipValidation'
 import { createClient } from '@/utils/supabase/client'
 
 interface BulkAddChildrenSectionProps {
@@ -37,7 +32,7 @@ export default function BulkAddChildrenSection({
   const supabase = createClient()
   const personId = person.id
 
-  const [selectedSpouseId, setSelectedSpouseId] = useState<string>('')
+  const [selectedSpouseId, setSelectedSpouseId] = useState<string>('unknown')
   const [bulkChildren, setBulkChildren] = useState<BulkChildRow[]>([
     emptyBulkChildRow()
   ])
@@ -50,6 +45,7 @@ export default function BulkAddChildrenSection({
   }
 
   const handleSave = async () => {
+    if (processing) return
     // Filter out rows without a name
     const validChildren = bulkChildren.filter((c) => c.name.trim() !== '')
     if (validChildren.length === 0) {
@@ -61,57 +57,65 @@ export default function BulkAddChildrenSection({
     setError(null)
 
     try {
-      const { created, failures } = await bulkCreateChildren(supabase, {
-        children: validChildren,
-        parentId: personId,
-        otherParentId: selectedSpouseId,
-        parentGeneration: person.generation,
-        parents: [
-          person,
-          ...spouseOptions
-            .filter((s) => s.targetPerson.id === selectedSpouseId)
-            .map((s) => s.targetPerson)
-        ]
-      })
-
+      let created = 0
+      const failures: { child: BulkChildRow; error: string }[] = []
+      for (const child of validChildren) {
+        const { error: err } = await supabase.rpc('vippro_add_relative', {
+          p_anchor: personId,
+          p_kind: 'child',
+          p_target: null,
+          p_new: {
+            full_name: child.name.trim(),
+            gender: child.gender,
+            birth_year: child.birthYear || null,
+            birth_order: child.birthOrder || null
+          },
+          p_parent_ids: spouseOptions.some(
+            (r) => r.targetPerson.id === selectedSpouseId
+          )
+            ? [selectedSpouseId]
+            : [],
+          p_type: 'biological_child',
+          p_note: '',
+          p_allow_duplicate: false,
+          p_accept_warning: false
+        })
+        if (err) {
+          const key = err.message
+          failures.push({
+            child,
+            error:
+              key.startsWith('relationship') ||
+              key.startsWith('vip') ||
+              key === 'invalidProfile'
+                ? t(key as TranslationKey)
+                : key
+          })
+        } else created++
+      }
       if (failures.length === 0) {
         onClose()
         onSaved()
         return
       }
-
-      // Keep only the rows that can be retried: saved rows and rows whose
-      // person exists without parents would be added twice.
-      const retryRows = failures.filter((f) => !f.orphaned).map((f) => f.child)
-      setBulkChildren(retryRows.length > 0 ? retryRows : [emptyBulkChildRow()])
+      setBulkChildren(failures.map((f) => f.child))
       setError(
         [
           t('bulkAddPartial', {
             success: created,
             total: validChildren.length
           }),
-          ...failures.map(
-            (f) =>
-              `${f.child.name.trim()}: ${
-                f.orphaned ? t('bulkAddChildOrphaned') : f.error
-              }`
-          ),
-          ...(retryRows.length > 0 ? [t('bulkAddFailedRowsKept')] : [])
+          ...failures.map((f) => f.child.name + ': ' + f.error),
+          t('bulkAddFailedRowsKept')
         ].join('\n')
       )
-      if (created > 0 || failures.some((f) => f.orphaned)) onSaved()
-    } catch (err: unknown) {
-      if (err instanceof TextTooLongError) {
-        showError(t('textTooLong', { field: t(err.label), max: err.max }))
-        return
-      }
-      if (err instanceof RelationshipValidationError) {
-        const message = t(relationshipErrorKey(err.code))
-        showError(err.subject ? `${err.subject}: ${message}` : message)
-        return
-      }
-      const e = err as Error
-      showError(t('bulkAddError', { error: e.message }))
+      if (created > 0) onSaved()
+    } catch (err) {
+      showError(
+        t('bulkAddError', {
+          error: err instanceof Error ? err.message : String(err)
+        })
+      )
     } finally {
       setProcessing(false)
     }
@@ -151,7 +155,7 @@ export default function BulkAddChildrenSection({
         onCancel={() => {
           onClose()
           setBulkChildren([emptyBulkChildRow()])
-          setSelectedSpouseId('')
+          setSelectedSpouseId('unknown')
         }}
       />
     </>
