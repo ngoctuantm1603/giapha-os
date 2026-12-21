@@ -28,6 +28,7 @@ import {
   getFilteredTreeData,
   groupedTreeChildren
 } from '@/utils/treeHelpers'
+import { makeDrawnElsewhere } from '@/utils/treeRoot'
 
 import TreeToolbar from './TreeToolbar'
 
@@ -140,6 +141,11 @@ export default function FamilyTree({
       }
     },
     [personsMap, adj, filters]
+  )
+
+  const drawnElsewhere = useMemo(
+    () => makeDrawnElsewhere(roots, personsMap, relationships),
+    [roots, personsMap, relationships]
   )
 
   const autoCollapsed = useMemo(
@@ -354,6 +360,7 @@ export default function FamilyTree({
                 showAvatar={showAvatar}
                 hideExpandButtons={hideExpandButtons}
                 toggleCollapse={toggleCollapse}
+                drawnElsewhere={drawnElsewhere}
               />
             </ul>
           </div>
@@ -375,7 +382,8 @@ function MemoizedNodeTree({
   autoCollapsed,
   showAvatar,
   hideExpandButtons,
-  toggleCollapse
+  toggleCollapse,
+  drawnElsewhere
 }: { roots: Person[] } & TreeRenderContext) {
   const ctx = useMemo(
     () => ({
@@ -384,7 +392,8 @@ function MemoizedNodeTree({
       autoCollapsed,
       showAvatar,
       hideExpandButtons,
-      toggleCollapse
+      toggleCollapse,
+      drawnElsewhere
     }),
     [
       getTreeData,
@@ -392,7 +401,8 @@ function MemoizedNodeTree({
       autoCollapsed,
       showAvatar,
       hideExpandButtons,
-      toggleCollapse
+      toggleCollapse,
+      drawnElsewhere
     ]
   )
   return <FamilyTreeNodeRenderer roots={roots} ctx={ctx} />

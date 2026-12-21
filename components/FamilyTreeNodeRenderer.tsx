@@ -7,6 +7,7 @@ import { useI18n } from '@/lib/i18n/useI18n'
 import { Person } from '@/types'
 import { EXPORT_IGNORE_PROPS } from '@/utils/exportFilter'
 import type { CollapseStore } from '@/utils/treeCollapseStore'
+import { splitDrawnChildren } from '@/utils/treeRoot'
 
 import FamilyNodeCard from './FamilyNodeCard'
 
@@ -25,6 +26,8 @@ export interface TreeRenderContext {
   hideExpandButtons: boolean
   /** The button is passed so the tree can keep it under the pointer. */
   toggleCollapse: (personId: string, button: HTMLElement) => void
+  /** Whole-family view: root name whose branch already shows these descendants. */
+  drawnElsewhere?: (personId: string, rootId: string) => string | null
 }
 
 /**
@@ -72,11 +75,13 @@ const TreeNode = memo(function TreeNode({
   parentLabel,
   level,
   ancestors,
+  rootId,
   ctx
 }: {
   personId: string
   parentLabel?: string
   level: number
+  rootId: string
   /** Ids on the path from the root, to stop at circular relationships. */
   ancestors: ReadonlySet<string>
   ctx: TreeRenderContext
@@ -98,12 +103,17 @@ const TreeNode = memo(function TreeNode({
   const data = ctx.getTreeData(personId)
   if (!data.person) return null
 
+  const { shown, elsewhere } = splitDrawnChildren(
+    data.children,
+    rootId,
+    ctx.drawnElsewhere
+  )
   const groups = new Map<string, typeof data.children>()
-  for (const child of data.children) {
+  for (const child of shown) {
     const key = child.parentGroup ?? child.parentLabel ?? ''
     groups.set(key, [...(groups.get(key) ?? []), child])
   }
-  const hasChildren = data.children.length > 0
+  const hasChildren = shown.length > 0
   const isCollapsed = branch === 'collapsed'
 
   return (
@@ -152,6 +162,11 @@ const TreeNode = memo(function TreeNode({
             />
           )}
         </div>
+        {elsewhere && (
+          <p className='mt-1 max-w-52 text-xs text-stone-500'>
+            {t('vip22SeeBranch', { name: elsewhere })}
+          </p>
+        )}
       </div>
 
       {/* Children; a branch the user just opened animates in */}
@@ -172,19 +187,21 @@ const TreeNode = memo(function TreeNode({
                         personId={child.id}
                         level={level + 1}
                         ancestors={path}
+                        rootId={rootId}
                         ctx={ctx}
                       />
                     ))}
                   </ul>
                 </li>
               ))
-            : data.children.map((child) => (
+            : shown.map((child) => (
                 <TreeNode
                   key={child.id}
                   personId={child.id}
                   parentLabel={child.parentLabel}
                   level={level + 1}
                   ancestors={path}
+                  rootId={rootId}
                   ctx={ctx}
                 />
               ))}
@@ -210,6 +227,7 @@ export default function FamilyTreeNodeRenderer({
       personId={root.id}
       level={0}
       ancestors={NO_ANCESTORS}
+      rootId={root.id}
       ctx={ctx}
     />
   ))

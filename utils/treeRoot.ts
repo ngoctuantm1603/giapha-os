@@ -3,6 +3,74 @@ import { Person, Relationship } from '@/types'
 import { buildAdjacencyLists, getNodeChildren } from './treeHelpers'
 
 type RootPerson = Pick<Person, 'id' | 'generation' | 'is_in_law' | 'birth_year'>
+
+/**
+ * With several roots (the whole-family view), a family reached from more
+ * than one line (a couple whose two sides are both recorded) is drawn under
+ * the first root that reaches it. Maps each drawn person to that root.
+ */
+export function firstDrawingRoot(
+  roots: Pick<Person, 'id'>[],
+  personsMap: Map<string, Person>,
+  relationships: Relationship[]
+): Map<string, string> {
+  const adj = buildAdjacencyLists(relationships, personsMap)
+  const owner = new Map<string, string>()
+  for (const root of roots) {
+    const seen = new Set<string>()
+    const stack = [root.id]
+    while (stack.length) {
+      const id = stack.pop()!
+      if (seen.has(id)) continue
+      seen.add(id)
+      const first = owner.get(id)
+      if (first && first !== root.id) continue
+      owner.set(id, root.id)
+      const partners = adj.spousesByPersonId.get(id) ?? []
+      for (const c of getNodeChildren(id, adj, partners)) stack.push(c.id)
+    }
+  }
+  return owner
+}
+
+/**
+ * Children of a node minus those drawn under another root, plus that root's
+ * name for the "see branch" note.
+ */
+export function splitDrawnChildren<T extends { id: string }>(
+  children: T[],
+  rootId: string,
+  drawnElsewhere?: (personId: string, rootId: string) => string | null
+): { shown: T[]; elsewhere: string | null } {
+  if (!drawnElsewhere) return { shown: children, elsewhere: null }
+  let elsewhere: string | null = null
+  const shown = children.filter((c) => {
+    const name = drawnElsewhere(c.id, rootId)
+    if (name) elsewhere ??= name
+    return !name
+  })
+  return { shown, elsewhere }
+}
+
+/**
+ * For the views: the name of the root whose branch already shows this
+ * person's descendants, or null when they belong under `rootId`. Undefined
+ * with a single root, where nothing can repeat.
+ */
+export function makeDrawnElsewhere(
+  roots: Pick<Person, 'id'>[],
+  personsMap: Map<string, Person>,
+  relationships: Relationship[]
+): ((personId: string, rootId: string) => string | null) | undefined {
+  if (roots.length < 2) return undefined
+  const owner = firstDrawingRoot(roots, personsMap, relationships)
+  return (personId, rootId) => {
+    const first = owner.get(personId)
+    return first && first !== rootId
+      ? (personsMap.get(first)?.full_name ?? null)
+      : null
+  }
+}
 type RootRelationship = Pick<Relationship, 'type' | 'person_b'>
 
 // Earliest birth year first; people without a birth year go last (stable).

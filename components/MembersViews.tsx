@@ -4,6 +4,7 @@ import dynamic from 'next/dynamic'
 import { useSearchParams } from 'next/navigation'
 import { useEffect, useMemo } from 'react'
 
+import FamilySideBar from '@/components/FamilySideBar'
 import MemberList from '@/components/MemberList'
 import RootSelector from '@/components/RootSelector'
 import { useMemberListView } from '@/context/useMemberListView'
@@ -12,6 +13,7 @@ import { Person, Relationship } from '@/types'
 import {
   pickAllRoots,
   ROOT_STORAGE_KEY,
+  saveChosenRoot,
   savedRootAction
 } from '@/utils/treeRoot'
 
@@ -87,6 +89,16 @@ export default function MembersViews({
             <div
               id='tree-toolbar-portal'
               className='flex flex-wrap items-center justify-center gap-2'
+            />
+            <FamilySideBar
+              persons={persons}
+              relationships={relationships}
+              activeRootId={activeRootId}
+              onPick={(id) => {
+                setRootId(id)
+                if (id) saveChosenRoot(window.localStorage, id)
+                else window.localStorage.removeItem(ROOT_STORAGE_KEY)
+              }}
             />
           </div>
         )}

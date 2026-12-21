@@ -18,6 +18,7 @@ import {
   getFilteredTreeData,
   groupedTreeChildren
 } from '@/utils/treeHelpers'
+import { splitDrawnChildren } from '@/utils/treeRoot'
 
 import DefaultAvatar from './DefaultAvatar'
 
@@ -36,6 +37,8 @@ export interface MindmapContextData {
   autoCollapseLevel: number
   expandSignal: { type: 'expand' | 'collapse'; ts: number } | null
   setMemberModalId: (id: string | null) => void
+  /** Whole-family view: root name whose branch already shows these descendants. */
+  drawnElsewhere?: (personId: string, rootId: string) => string | null
 }
 
 const NO_ANCESTORS: ReadonlySet<string> = new Set()
@@ -289,9 +292,12 @@ export const MindmapNode = memo(
     level = 0,
     isLast = false,
     ancestors = NO_ANCESTORS,
+    rootId,
     ctx
   }: {
     personId: string
+    /** The root this node is drawn under; defaults to the node itself. */
+    rootId?: string
     parentLabel?: string
     level?: number
     isLast?: boolean
@@ -305,7 +311,12 @@ export const MindmapNode = memo(
       () => extendPath(ancestors, personId),
       [ancestors, personId]
     )
-    const children = childrenOffPath(data.children, path)
+    const { shown, elsewhere } = splitDrawnChildren(
+      data.children,
+      rootId ?? personId,
+      ctx.drawnElsewhere
+    )
+    const children = childrenOffPath(shown, path)
     const [isExpanded, setIsExpanded] = useState(
       ctx.autoCollapseLevel > 0 ? level < ctx.autoCollapseLevel : level < 2
     )
@@ -355,6 +366,11 @@ export const MindmapNode = memo(
 
           <NodeCard person={data.person} ctx={ctx} spouses={data.spouses} />
         </div>
+        {elsewhere && (
+          <p className='ml-7 text-xs text-stone-500'>
+            {t('vip22SeeBranch', { name: elsewhere })}
+          </p>
+        )}
 
         {/* Children Container */}
         <AnimatePresence initial={false}>
@@ -374,6 +390,7 @@ export const MindmapNode = memo(
                     level={level + 1}
                     isLast={index === children.length - 1}
                     ancestors={path}
+                    rootId={rootId ?? personId}
                     ctx={ctx}
                   />
                 ))}

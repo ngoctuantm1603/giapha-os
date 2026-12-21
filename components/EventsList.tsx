@@ -8,6 +8,7 @@ import { useMemo, useState, useSyncExternalStore } from 'react'
 import EventCard from '@/components/events/EventCard'
 import CustomEventModal from '@/components/modal/CustomEventModal'
 import { useI18n } from '@/lib/i18n/useI18n'
+import type { Person, Relationship } from '@/types'
 import { toggleButtonProps } from '@/utils/a11y'
 import { canEditCustomEvent } from '@/utils/customEventMutations'
 import { vnToday } from '@/utils/dateHelpers'
@@ -18,6 +19,7 @@ import {
   filterVisibleEvents,
   isUpcomingEvent
 } from '@/utils/eventHelpers'
+import { branchMembers } from '@/utils/familySides'
 import {
   buildIcs,
   ICS_REMIND_CHOICES,
@@ -27,6 +29,8 @@ import {
   writeIcsRemind
 } from '@/utils/icsExport'
 import { solarToLunar } from '@/utils/lunarCalendar'
+
+import FamilySideBar from './FamilySideBar'
 
 const noopSubscribe = () => () => {}
 
@@ -48,6 +52,9 @@ interface EventsListProps {
   customEvents?: CustomEventRecord[]
   currentUserId?: string | null
   isAdmin?: boolean
+  /** For the family-side filter: everyone (picker columns) and the links. */
+  sidePersons?: Person[]
+  relationships?: Pick<Relationship, 'type' | 'person_a' | 'person_b'>[]
 }
 
 const EMPTY_CUSTOM_EVENTS: CustomEventRecord[] = []
@@ -56,8 +63,16 @@ export default function EventsList({
   persons,
   customEvents = EMPTY_CUSTOM_EVENTS,
   currentUserId = null,
-  isAdmin = false
+  isAdmin = false,
+  sidePersons,
+  relationships
 }: EventsListProps) {
+  const [sideRoot, setSideRoot] = useState<string | null>(null)
+  const sideMembers = useMemo(
+    () =>
+      sideRoot && relationships ? branchMembers(sideRoot, relationships) : null,
+    [sideRoot, relationships]
+  )
   const router = useRouter()
   const { t } = useI18n()
   const [filter, setFilter] = useState<
@@ -161,8 +176,14 @@ export default function EventsList({
   )
 
   const visibleEvents = useMemo(
-    () => filterVisibleEvents(allEvents, { showDeceasedBirthdays }),
-    [allEvents, showDeceasedBirthdays]
+    () =>
+      filterVisibleEvents(allEvents, { showDeceasedBirthdays }).filter(
+        (e) =>
+          !sideMembers ||
+          e.type === 'custom_event' ||
+          (e.personId !== null && sideMembers.has(e.personId))
+      ),
+    [allEvents, showDeceasedBirthdays, sideMembers]
   )
 
   const filtered = useMemo(() => {
@@ -280,6 +301,17 @@ export default function EventsList({
 
       {/* Controls */}
       <div className='flex flex-col gap-3'>
+        {sidePersons && relationships && sidePersons.length > 0 && (
+          <FamilySideBar
+            persons={sidePersons}
+            relationships={relationships}
+            activeRootId={sideRoot}
+            onPick={(id) => {
+              setSideRoot(id)
+              setShowCount(20)
+            }}
+          />
+        )}
         {/* Filter tabs */}
         <div className='flex flex-wrap items-center gap-2'>
           {(

@@ -7,6 +7,7 @@ import { useMemberListView } from '@/context/useMemberListView'
 import { useI18n } from '@/lib/i18n/useI18n'
 import { Person, Relationship } from '@/types'
 import { buildAdjacencyLists } from '@/utils/treeHelpers'
+import { makeDrawnElsewhere } from '@/utils/treeRoot'
 
 import { MindmapContextData, MindmapNode } from './MindmapNode'
 import MindmapToolbar from './MindmapToolbar'
@@ -49,8 +50,14 @@ export default function MindmapTree({
     [relationships, personsMap]
   )
 
+  const drawnElsewhere = useMemo(
+    () => makeDrawnElsewhere(roots, personsMap, relationships),
+    [roots, personsMap, relationships]
+  )
+
   const ctx: MindmapContextData = useMemo(() => {
     return {
+      drawnElsewhere,
       personsMap,
       relationships,
       adj,
@@ -80,7 +87,8 @@ export default function MindmapTree({
     hideExpandButtons,
     autoCollapseLevel,
     expandSignal,
-    setMemberModalId
+    setMemberModalId,
+    drawnElsewhere
   ])
 
   if (roots.length === 0) {
@@ -127,6 +135,7 @@ export default function MindmapTree({
             personId={root.id}
             level={0}
             isLast={index === roots.length - 1}
+            rootId={root.id}
             ctx={ctx}
           />
         ))}

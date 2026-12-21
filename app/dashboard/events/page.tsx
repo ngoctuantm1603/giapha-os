@@ -4,7 +4,9 @@ import EventsList from '@/components/EventsList'
 import MemberDetailModal from '@/components/modal/MemberDetailModal'
 import { MemberListProvider } from '@/context/MemberListContext'
 import { getServerTranslations } from '@/lib/i18n/server'
+import type { Person } from '@/types'
 import { EVENT_PERSON_COLUMNS, EVENT_PERSON_FILTER } from '@/utils/eventPersons'
+import { PERSON_PICKER_COLUMNS } from '@/utils/personColumns'
 import { fetchAllRowsOrThrow } from '@/utils/supabase/fetchAll'
 import { getIsAdmin, getSupabase, getUser } from '@/utils/supabase/queries'
 
@@ -21,24 +23,39 @@ export default async function EventsPage() {
     getIsAdmin()
   ])
 
-  const [personsRes, customEventsRes] = await Promise.all([
-    fetchAllRowsOrThrow((from, to) =>
-      supabase
-        .from('persons')
-        .select(EVENT_PERSON_COLUMNS)
-        .or(EVENT_PERSON_FILTER)
-        .order('id')
-        .range(from, to)
-    ),
-    fetchAllRowsOrThrow((from, to) =>
-      supabase
-        .from('custom_events')
-        // '*' includes recurrence once the database has the column.
-        .select('*')
-        .order('id')
-        .range(from, to)
-    )
-  ])
+  const [personsRes, customEventsRes, sidePersonsRes, relationshipsRes] =
+    await Promise.all([
+      fetchAllRowsOrThrow((from, to) =>
+        supabase
+          .from('persons')
+          .select(EVENT_PERSON_COLUMNS)
+          .or(EVENT_PERSON_FILTER)
+          .order('id')
+          .range(from, to)
+      ),
+      fetchAllRowsOrThrow((from, to) =>
+        supabase
+          .from('custom_events')
+          // '*' includes recurrence once the database has the column.
+          .select('*')
+          .order('id')
+          .range(from, to)
+      ),
+      fetchAllRowsOrThrow((from, to) =>
+        supabase
+          .from('persons')
+          .select(PERSON_PICKER_COLUMNS)
+          .order('id')
+          .range(from, to)
+      ),
+      fetchAllRowsOrThrow((from, to) =>
+        supabase
+          .from('relationships')
+          .select('type, person_a, person_b')
+          .order('id')
+          .range(from, to)
+      )
+    ])
 
   const persons = personsRes.data || []
   const customEvents = customEventsRes.data || []
@@ -60,6 +77,8 @@ export default async function EventsPage() {
               customEvents={customEvents ?? []}
               currentUserId={user?.id ?? null}
               isAdmin={Boolean(isAdmin)}
+              sidePersons={(sidePersonsRes.data ?? []) as unknown as Person[]}
+              relationships={relationshipsRes.data ?? []}
             />
           </main>
         </div>
