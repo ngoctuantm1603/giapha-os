@@ -26,6 +26,7 @@ export interface BulkChildRow {
   gender: 'male' | 'female' | 'other'
   birthYear: string
   birthOrder: string
+  birthOrderManual?: boolean
   isProcessing: boolean
 }
 

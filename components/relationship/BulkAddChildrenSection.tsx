@@ -12,13 +12,18 @@ import type { TranslationKey } from '@/lib/i18n/messages'
 import { useI18n } from '@/lib/i18n/useI18n'
 import { Person } from '@/types'
 import {
+  childrenOfParentGroup,
+  suggestedChildOrders
+} from '@/utils/bulkChildOrder'
+import {
   defaultOtherParent,
   validOrder,
+  type ParentLink,
   type ParentSpec
 } from '@/utils/familyEntryHelpers'
 import { PERSON_PICKER_COLUMNS } from '@/utils/personColumns'
 import { createClient } from '@/utils/supabase/client'
-import { fetchAllRows } from '@/utils/supabase/fetchAll'
+import { fetchAllRows, fetchInChunks } from '@/utils/supabase/fetchAll'
 
 import type { PickerPerson } from './AddRelationshipForm'
 import InlineParentPicker from './InlineParentPicker'
@@ -78,6 +83,74 @@ export default function BulkAddChildrenSection({
       active = false
     }
   }, [selectedSpouseId, supabase, personId])
+  // Only calculate ranks for the same typed parent set. Other spouse's
+  // children (and children with unknown parents) have distinct sequences.
+  const childIdsKey = [...new Set(childPersons.map((c) => c.id))]
+    .sort()
+    .join(',')
+  const [groupLinks, setGroupLinks] = useState<{
+    key: string
+    links: ParentLink[]
+    failed: boolean
+  } | null>(null)
+  useEffect(() => {
+    if (!childIdsKey) return
+    let active = true
+    fetchInChunks(childIdsKey.split(','), (chunk) =>
+      fetchAllRows<ParentLink>((from, to) =>
+        supabase
+          .from('relationships')
+          .select('person_a,person_b,type')
+          .in('person_b', chunk)
+          .in('type', ['biological_child', 'adopted_child'])
+          .order('id')
+          .range(from, to)
+      )
+    )
+      .then((r) => {
+        if (active)
+          setGroupLinks({
+            key: childIdsKey,
+            links: r.data,
+            failed: Boolean(r.error)
+          })
+      })
+      .catch(() => {
+        if (active) setGroupLinks({ key: childIdsKey, links: [], failed: true })
+      })
+    return () => {
+      active = false
+    }
+  }, [childIdsKey, supabase])
+  const groupReady =
+    !childIdsKey || (groupLinks?.key === childIdsKey && !groupLinks.failed)
+  const groupError = Boolean(
+    childIdsKey && groupLinks?.key === childIdsKey && groupLinks.failed
+  )
+  const otherId =
+    selectedSpouseId === 'other'
+      ? (other?.target_id ?? null)
+      : selectedSpouseId === 'unknown' || !selectedSpouseId
+        ? null
+        : selectedSpouseId
+  const parentReady = Boolean(
+    selectedSpouseId && (selectedSpouseId !== 'other' || other?.target_id)
+  )
+  const groupChildren =
+    groupReady && parentReady
+      ? childrenOfParentGroup(
+          childPersons,
+          groupLinks?.links ?? [],
+          personId,
+          otherId
+        )
+      : []
+  const displayedChildren =
+    groupReady && parentReady
+      ? suggestedChildOrders(bulkChildren, groupChildren)
+      : bulkChildren.map((r) =>
+          r.birthOrderManual ? r : { ...r, birthOrder: '' }
+        )
   const [processing, setProcessing] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -89,12 +162,14 @@ export default function BulkAddChildrenSection({
   const handleSave = async () => {
     if (
       processing ||
+      !groupReady ||
+      !parentReady ||
       !selectedSpouseId ||
       (selectedSpouseId === 'other' && !other?.target_id)
     )
       return
     // Filter out rows without a name
-    const validChildren = bulkChildren.filter((c) => c.name.trim() !== '')
+    const validChildren = displayedChildren.filter((c) => c.name.trim() !== '')
     if (validChildren.length === 0) {
       showError(t('childNameRequired'))
       return
@@ -152,7 +227,9 @@ export default function BulkAddChildrenSection({
         onSaved()
         return
       }
-      setBulkChildren(failures.map((f) => f.child))
+      setBulkChildren(
+        failures.map((f) => ({ ...f.child, birthOrderManual: true }))
+      )
       setError(
         [
           t('bulkAddPartial', {
@@ -198,24 +275,34 @@ export default function BulkAddChildrenSection({
           <span className='whitespace-pre-line'>{error}</span>
         </div>
       )}
-      {childPersons.length > 0 && (
+      {groupError && (
+        <p role='alert' className='text-sm text-red-700'>
+          {t('vip211OrderLoadError')}
+        </p>
+      )}
+      {!groupReady && !groupError && (
+        <p role='status' className='text-sm text-stone-500'>
+          {t('loadingFamilyInfo')}
+        </p>
+      )}
+      {groupChildren.length > 0 && (
         <p className='text-sm text-stone-600'>
           {t('relationChildren')}:{' '}
-          {childPersons
+          {groupChildren
             .map((c) => c.full_name + ' (' + (c.birth_order ?? '—') + ')')
             .join(', ')}
         </p>
       )}
       <BulkAddChildrenForm
         spouseOptions={spouseOptions}
-        bulkChildren={bulkChildren}
+        bulkChildren={displayedChildren}
         onBulkChildrenChange={setBulkChildren}
         selectedSpouseId={selectedSpouseId}
         onSpouseChange={(value) => {
           setSelectedSpouseId(value)
           setOther(undefined)
         }}
-        parentReady={selectedSpouseId !== 'other' || Boolean(other?.target_id)}
+        parentReady={parentReady && Boolean(groupReady)}
         otherParent={
           selectedSpouseId === 'other' ? (
             <>

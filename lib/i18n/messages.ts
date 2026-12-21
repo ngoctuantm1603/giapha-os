@@ -38,6 +38,11 @@ export const messages = {
     vip2AddChild: 'Thêm con',
     vip2AddSibling: 'Thêm anh/chị/em',
     vip21BulkSiblings: 'Thêm nhiều anh/chị/em',
+    vip211OrderHint:
+      'Thứ tự sinh tự điền theo nhóm cha mẹ và thứ tự nhập. Có thể sửa số hoặc để trống nếu chưa biết.',
+    vip211UseAutoOrder: 'Dùng số tự động',
+    vip211OrderLoadError:
+      'Không tải được thứ tự con hiện có. Hủy và mở lại trước khi lưu.',
     vip21EditSpouseNote: 'Ghi chú',
     vip21BulkSiblingHint:
       'Cha mẹ chung được chọn sẵn. Chỉnh riêng từng dòng nếu khác cha/mẹ; thứ tự sinh tính cả những người đã có.',
@@ -1566,6 +1571,11 @@ export const messages = {
     vip2AddChild: 'Add child',
     vip2AddSibling: 'Add sibling',
     vip21BulkSiblings: 'Add multiple siblings',
+    vip211OrderHint:
+      'Birth order is filled automatically for these parents, in input order. Edit or clear if unknown.',
+    vip211UseAutoOrder: 'Use automatic order',
+    vip211OrderLoadError:
+      'Could not load existing birth orders. Close and reopen before saving.',
     vip21EditSpouseNote: 'Edit note',
     vip21BulkSiblingHint:
       'Shared parents are preselected. Adjust each row for half-siblings; birth order includes existing siblings.',

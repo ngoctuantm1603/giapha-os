@@ -62,7 +62,7 @@ export default function BulkAddChildrenForm({
         {t('addBulkChildren')}
       </h4>
 
-      <fieldset disabled={processing} className='space-y-4'>
+      <fieldset disabled={processing} className='min-w-0 space-y-4'>
         <div>
           <label
             htmlFor='bulk-spouse'
@@ -91,6 +91,7 @@ export default function BulkAddChildrenForm({
           <span className='mb-1 block text-sm font-medium text-stone-600'>
             {t('childrenList')}
           </span>
+          <p className='text-xs text-stone-600'>{t('vip211OrderHint')}</p>
           {bulkChildren.map((child, index) => (
             <div
               key={child.id}
@@ -108,7 +109,7 @@ export default function BulkAddChildrenForm({
                 </button>
               </div>
               {/* Fields */}
-              <div className='flex flex-wrap gap-2 sm:flex-nowrap'>
+              <div className='grid min-w-0 grid-cols-[3.5rem_minmax(0,1fr)] gap-2'>
                 <input
                   id={`child-birth-order-${child.id}`}
                   name={`child-birth-order-${child.id}`}
@@ -118,7 +119,10 @@ export default function BulkAddChildrenForm({
                   min='1'
                   value={child.birthOrder}
                   onChange={(e) =>
-                    updateRow(index, { birthOrder: e.target.value })
+                    updateRow(index, {
+                      birthOrder: e.target.value,
+                      birthOrderManual: true
+                    })
                   }
                   className='w-14 shrink-0 rounded-lg border border-stone-300 bg-stone-50 px-1 py-2 text-center text-sm text-stone-900 placeholder-stone-500 transition-colors focus:border-sky-500 focus:ring-sky-500'
                 />
@@ -131,36 +135,46 @@ export default function BulkAddChildrenForm({
                   maxLength={MAX_NAME}
                   value={child.name}
                   onChange={(e) => updateRow(index, { name: e.target.value })}
-                  className='w-[calc(100%-4rem)] min-w-0 rounded-lg border border-stone-300 bg-stone-50 px-3 py-2 text-sm text-stone-900 placeholder-stone-500 transition-colors focus:border-sky-500 focus:ring-sky-500 sm:w-auto sm:flex-1'
+                  className='w-full min-w-0 rounded-lg border border-stone-300 bg-stone-50 px-3 py-2 text-sm text-stone-900 placeholder-stone-500 transition-colors focus:border-sky-500 focus:ring-sky-500'
                 />
-                <select
-                  id={`child-gender-${child.id}`}
-                  name={`child-gender-${child.id}`}
-                  aria-label={t('gender')}
-                  value={child.gender}
-                  onChange={(e) =>
-                    updateRow(index, {
-                      gender: e.target.value as 'male' | 'female' | 'other'
-                    })
-                  }
-                  className='w-[calc(50%-0.25rem)] shrink-0 rounded-lg border border-stone-300 bg-stone-50 px-2 py-2 text-sm text-stone-900 transition-colors focus:border-sky-500 focus:ring-sky-500 sm:w-24'>
-                  <option value='male'>{t('male')}</option>
-                  <option value='female'>{t('female')}</option>
-                  <option value='other'>{t('otherGender')}</option>
-                </select>
-                <input
-                  id={`child-birth-year-${child.id}`}
-                  name={`child-birth-year-${child.id}`}
-                  type='number'
-                  aria-label={t('birthYear')}
-                  placeholder={t('birthYear')}
-                  value={child.birthYear}
-                  onChange={(e) =>
-                    updateRow(index, { birthYear: e.target.value })
-                  }
-                  className='w-[calc(50%-0.25rem)] shrink-0 rounded-lg border border-stone-300 bg-stone-50 px-2 py-2 text-sm text-stone-900 placeholder-stone-500 transition-colors focus:border-sky-500 focus:ring-sky-500 sm:w-24'
-                />
+                <div className='col-span-2 grid min-w-0 grid-cols-2 gap-2'>
+                  <select
+                    id={`child-gender-${child.id}`}
+                    name={`child-gender-${child.id}`}
+                    aria-label={t('gender')}
+                    value={child.gender}
+                    onChange={(e) =>
+                      updateRow(index, {
+                        gender: e.target.value as 'male' | 'female' | 'other'
+                      })
+                    }
+                    className='w-full min-w-0 rounded-lg border border-stone-300 bg-stone-50 px-2 py-2 text-sm text-stone-900 transition-colors focus:border-sky-500 focus:ring-sky-500'>
+                    <option value='male'>{t('male')}</option>
+                    <option value='female'>{t('female')}</option>
+                    <option value='other'>{t('otherGender')}</option>
+                  </select>
+                  <input
+                    id={`child-birth-year-${child.id}`}
+                    name={`child-birth-year-${child.id}`}
+                    type='number'
+                    aria-label={t('birthYear')}
+                    placeholder={t('birthYear')}
+                    value={child.birthYear}
+                    onChange={(e) =>
+                      updateRow(index, { birthYear: e.target.value })
+                    }
+                    className='w-full min-w-0 rounded-lg border border-stone-300 bg-stone-50 px-2 py-2 text-sm text-stone-900 placeholder-stone-500 transition-colors focus:border-sky-500 focus:ring-sky-500'
+                  />
+                </div>
               </div>
+              {child.birthOrderManual && (
+                <button
+                  type='button'
+                  className='mt-2 text-xs text-sky-700 underline'
+                  onClick={() => updateRow(index, { birthOrderManual: false })}>
+                  {t('vip211UseAutoOrder')}
+                </button>
+              )}
             </div>
           ))}
 
