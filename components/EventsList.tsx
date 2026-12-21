@@ -55,6 +55,8 @@ interface EventsListProps {
   /** For the family-side filter: everyone (picker columns) and the links. */
   sidePersons?: Person[]
   relationships?: Pick<Relationship, 'type' | 'person_a' | 'person_b'>[]
+  /** Family-wide default for "I am" until this browser picks someone. */
+  defaultMeId?: string | null
 }
 
 const EMPTY_CUSTOM_EVENTS: CustomEventRecord[] = []
@@ -65,7 +67,8 @@ export default function EventsList({
   currentUserId = null,
   isAdmin = false,
   sidePersons,
-  relationships
+  relationships,
+  defaultMeId = null
 }: EventsListProps) {
   const [sideRoot, setSideRoot] = useState<string | null>(null)
   const sideMembers = useMemo(
@@ -306,6 +309,7 @@ export default function EventsList({
             persons={sidePersons}
             relationships={relationships}
             activeRootId={sideRoot}
+            defaultMeId={defaultMeId}
             onPick={(id) => {
               setSideRoot(id)
               setShowCount(20)

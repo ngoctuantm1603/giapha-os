@@ -42,12 +42,15 @@ interface MembersViewsProps {
   persons: Person[]
   relationships: Relationship[]
   canEdit?: boolean
+  /** Family-wide default for "I am" until this browser picks someone. */
+  defaultMeId?: string | null
 }
 
 export default function MembersViews({
   persons,
   relationships,
-  canEdit = false
+  canEdit = false,
+  defaultMeId = null
 }: MembersViewsProps) {
   const { view: currentView, rootId, setRootId } = useMemberListView()
   const searchParams = useSearchParams()
@@ -94,6 +97,7 @@ export default function MembersViews({
               persons={persons}
               relationships={relationships}
               activeRootId={activeRootId}
+              defaultMeId={defaultMeId}
               onPick={(id) => {
                 setRootId(id)
                 if (id) saveChosenRoot(window.localStorage, id)

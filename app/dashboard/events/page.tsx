@@ -79,6 +79,7 @@ export default async function EventsPage() {
               isAdmin={Boolean(isAdmin)}
               sidePersons={(sidePersonsRes.data ?? []) as unknown as Person[]}
               relationships={relationshipsRes.data ?? []}
+              defaultMeId={process.env.GIAPHA_DEFAULT_ME_ID ?? null}
             />
           </main>
         </div>

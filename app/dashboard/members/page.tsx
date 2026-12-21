@@ -99,6 +99,7 @@ export default async function FamilyTreePage({ searchParams }: PageProps) {
             persons={persons}
             relationships={relationships}
             canEdit={canEdit}
+            defaultMeId={process.env.GIAPHA_DEFAULT_ME_ID ?? null}
           />
 
           <MemberDetailModal />

@@ -59,16 +59,30 @@ export default function FamilySideBar({
   persons,
   relationships,
   activeRootId,
+  defaultMeId = null,
   onPick
 }: {
   persons: Person[]
   relationships: Pick<Relationship, 'type' | 'person_a' | 'person_b'>[]
   activeRootId: string | null
+  /** Used until this browser picks someone; listed first in the picker. */
+  defaultMeId?: string | null
   onPick: (rootId: string | null) => void
 }) {
   const { t } = useI18n()
   const stored = useSyncExternalStore(subscribe, readMe, () => null)
-  const me = stored ? persons.find((p) => p.id === stored) : undefined
+  const meId = stored ?? defaultMeId
+  const me = meId ? persons.find((p) => p.id === meId) : undefined
+  // The family's own "me" and the current pick come first in the picker.
+  const ordered = useMemo(() => {
+    const first = [defaultMeId, me?.id].filter(Boolean) as string[]
+    if (first.length === 0) return persons
+    const top = first
+      .filter((id, i) => first.indexOf(id) === i)
+      .map((id) => persons.find((p) => p.id === id))
+      .filter((p): p is Person => Boolean(p))
+    return [...top, ...persons.filter((p) => !first.includes(p.id))]
+  }, [persons, defaultMeId, me])
 
   const roots = useMemo(
     () => (me ? familySideRoots(me.id, persons, relationships) : null),
@@ -90,7 +104,7 @@ export default function FamilySideBar({
   return (
     <div className='flex w-full flex-col gap-2 sm:flex-row sm:items-end'>
       <PersonSelector
-        persons={persons}
+        persons={ordered}
         selectedId={me?.id ?? null}
         onSelect={saveMe}
         placeholder={t('vip22ChooseMe')}
