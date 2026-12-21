@@ -100,3 +100,31 @@ test('bubble shares actual parent group labels', () => {
     'father & second'
   )
 })
+test('an in-law without parents never becomes a separate root of the whole family', () => {
+  // The in-law id sorts before the ancestors, as random ids may in real data.
+  const gp = p('grandpa'),
+    gm = p('grandma', 'female'),
+    son = p('son', 'male', 1),
+    wife = p('a-wife', 'female'),
+    kid = p('kid', 'male', 1)
+  const people = [wife, gp, gm, son, kid]
+  const links = [
+    r(gp.id, gm.id, 'marriage'),
+    r(gp.id, son.id),
+    r(gm.id, son.id),
+    r(son.id, wife.id, 'marriage'),
+    r(son.id, kid.id),
+    r(wife.id, kid.id)
+  ]
+  const roots = pickAllRoots(people, links)
+  expect(roots).toHaveLength(1)
+  expect(['grandpa', 'grandma']).toContain(roots[0].id)
+  const graph = buildBubbleGraph(
+    new Map(people.map((x) => [x.id, x])),
+    links,
+    roots
+  )
+  const ids = graph.nodes.flatMap((x) => x.people.map((q) => q.id))
+  expect(ids.length).toBe(new Set(ids).size)
+  expect(new Set(ids)).toEqual(new Set(people.map((x) => x.id)))
+})

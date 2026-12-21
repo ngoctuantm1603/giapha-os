@@ -105,9 +105,14 @@ export function pickAllRoots(
       )
       .map((r) => r.person_b)
   )
+  // A parentless person married to someone of the line (a daughter- or
+  // son-in-law) is drawn beside that spouse, never as an ancestor of their own.
+  const joinsLine = (id: string) =>
+    (adj.spousesByPersonId.get(id) ?? []).some((s) => childIds.has(s.person.id))
   const ranked = [...persons].sort(
     (a, b) =>
       Number(childIds.has(a.id)) - Number(childIds.has(b.id)) ||
+      Number(joinsLine(a.id)) - Number(joinsLine(b.id)) ||
       Number(a.is_in_law) - Number(b.is_in_law) ||
       (a.generation ?? Infinity) - (b.generation ?? Infinity) ||
       (a.birth_year ?? Infinity) - (b.birth_year ?? Infinity) ||
