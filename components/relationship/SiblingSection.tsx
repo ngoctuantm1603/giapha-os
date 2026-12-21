@@ -25,6 +25,7 @@ export default function SiblingSection({
   refresh,
   onPersonClick,
   onAdd,
+  onBulk,
   onResume
 }: {
   person: Person
@@ -33,6 +34,7 @@ export default function SiblingSection({
   refresh: number
   onPersonClick: (id: string) => void
   onAdd?: () => void
+  onBulk?: () => void
   onResume: (draft: SiblingDraft) => void
 }) {
   const { t } = useI18n()
@@ -199,13 +201,22 @@ export default function SiblingSection({
         </ul>
       )}
       {canEdit && (
-        <button
-          type='button'
-          onClick={onAdd}
-          disabled={!onAdd}
-          className='btn w-full print:hidden'>
-          + {t('vip2AddSibling')}
-        </button>
+        <div className='flex flex-wrap gap-2'>
+          <button
+            type='button'
+            onClick={onAdd}
+            disabled={!onAdd}
+            className='btn flex-1 print:hidden'>
+            + {t('vip2AddSibling')}
+          </button>
+          <button
+            type='button'
+            className='btn flex-1 print:hidden'
+            onClick={onBulk}
+            disabled={!onBulk}>
+            {t('vip21BulkSiblings')}
+          </button>
+        </div>
       )}
       {canEdit && drafts.length > 0 && (
         <div className='space-y-2 rounded-lg bg-amber-50 p-3 print:hidden'>

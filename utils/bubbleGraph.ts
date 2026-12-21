@@ -1,7 +1,11 @@
 import type { SimulationLinkDatum, SimulationNodeDatum } from 'd3-force'
 
 import { Person, Relationship } from '@/types'
-import { buildAdjacencyLists, getFilteredTreeData } from '@/utils/treeHelpers'
+import {
+  buildAdjacencyLists,
+  getFilteredTreeData,
+  groupedTreeChildren
+} from '@/utils/treeHelpers'
 
 // Define D3 Node and Link types
 export interface GraphNode extends SimulationNodeDatum {
@@ -14,6 +18,7 @@ export interface GraphNode extends SimulationNodeDatum {
 
 export interface GraphLink extends SimulationLinkDatum<GraphNode> {
   type: string
+  parentLabel?: string
 }
 
 export function buildBubbleGraph(
@@ -68,12 +73,19 @@ export function buildBubbleGraph(
       roots.some((r) => r.id === personId)
     )
 
-    data.children.forEach((child) => {
+    groupedTreeChildren(
+      data.children,
+      personId,
+      data.spouses,
+      adj,
+      personsMap
+    ).forEach((child) => {
       // Link the Parent FamilyUnit -> Child FamilyUnit
       linkArray.push({
         source: personId,
         target: child.id,
-        type: 'child'
+        type: 'child',
+        ...(child.parentLabel ? { parentLabel: child.parentLabel } : {})
       })
       walk(child.id, new Set(visited))
     })

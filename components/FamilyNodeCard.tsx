@@ -97,6 +97,7 @@ function FamilyNodeCard({
   person,
   onClickCard,
   onClickName,
+  note,
   isRingVisible = false
 }: FamilyNodeCardProps) {
   const { showAvatar, setMemberModalId } = useMemberListView()
@@ -126,6 +127,13 @@ function FamilyNodeCard({
           showAvatar={showAvatar}
           onClickName={onClickName}
         />
+        {note && (
+          <span
+            className='max-w-full truncate text-xs text-amber-700'
+            title={note}>
+            {note}
+          </span>
+        )}
       </div>
     </div>
   )

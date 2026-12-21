@@ -37,6 +37,22 @@ export const messages = {
     vip2AddSpouse: 'Thêm vợ/chồng',
     vip2AddChild: 'Thêm con',
     vip2AddSibling: 'Thêm anh/chị/em',
+    vip21BulkSiblings: 'Thêm nhiều anh/chị/em',
+    vip21EditSpouseNote: 'Ghi chú',
+    vip21BulkSiblingHint:
+      'Cha mẹ chung được chọn sẵn. Chỉnh riêng từng dòng nếu khác cha/mẹ; thứ tự sinh tính cả những người đã có.',
+    vip21MarriageConflict:
+      'Cha hoặc mẹ đã có vợ/chồng khác. Bạn muốn kết nối cặp cha mẹ này là vợ chồng hay chỉ lưu quan hệ cha mẹ – con?',
+    vip21LinkMarriage: 'Kết nối vợ/chồng',
+    vip21ParentsOnly: 'Chỉ lưu cha mẹ – con',
+    vip21MarriageSaved: 'Đã lưu cha mẹ và tự kết nối vợ/chồng.',
+    vip21MarriageHint:
+      'Khi có đủ bố mẹ ruột, hệ thống tự kết nối vợ/chồng nếu phù hợp. Có thể chỉnh lại sau.',
+    vip21AllFamily: 'Toàn bộ gia phả',
+    vip21UnrecordedMarriage:
+      'Có đủ cha mẹ ruột, chưa khai hôn nhân (kiểm tra nếu cần)',
+    vip21Branch: 'Phạm vi hiển thị',
+    vip21CoParent: 'Cha mẹ chung (chưa khai hôn nhân)',
     vip2OrderEdit: 'Sắp xếp thứ tự sinh',
     vip2OrderHint:
       'Nhập thứ tự sinh thực tế, để trống nếu chưa biết. Các nhóm cha mẹ khác nhau được tách riêng.',
@@ -1549,6 +1565,22 @@ export const messages = {
     vip2AddSpouse: 'Add spouse',
     vip2AddChild: 'Add child',
     vip2AddSibling: 'Add sibling',
+    vip21BulkSiblings: 'Add multiple siblings',
+    vip21EditSpouseNote: 'Edit note',
+    vip21BulkSiblingHint:
+      'Shared parents are preselected. Adjust each row for half-siblings; birth order includes existing siblings.',
+    vip21MarriageConflict:
+      'One parent has another spouse. Link these parents as spouses or save only parent–child links?',
+    vip21LinkMarriage: 'Link as spouses',
+    vip21ParentsOnly: 'Save parent–child only',
+    vip21MarriageSaved: 'Parents saved and marriage linked automatically.',
+    vip21MarriageHint:
+      'When both biological parents are known, a marriage is linked if appropriate. You can edit it later.',
+    vip21AllFamily: 'Entire family tree',
+    vip21UnrecordedMarriage:
+      'Both biological parents known; marriage not recorded (review if needed)',
+    vip21Branch: 'Display scope',
+    vip21CoParent: 'Shared parents (marriage not recorded)',
     vip2OrderEdit: 'Edit birth order',
     vip2OrderHint:
       'Enter actual birth order, or leave blank. Different parent groups are separate.',

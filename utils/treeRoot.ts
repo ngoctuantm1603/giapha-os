@@ -1,5 +1,7 @@
 import { Person, Relationship } from '@/types'
 
+import { buildAdjacencyLists, getNodeChildren } from './treeHelpers'
+
 type RootPerson = Pick<Person, 'id' | 'generation' | 'is_in_law' | 'birth_year'>
 type RootRelationship = Pick<Relationship, 'type' | 'person_b'>
 
@@ -54,7 +56,7 @@ export function resolveRootId(
   return null
 }
 
-export const ROOT_STORAGE_KEY = 'members_rootId'
+export const ROOT_STORAGE_KEY = 'members_rootId_v21'
 
 /**
  * Remembers the root the user picked in the root selector. Only a deliberate
@@ -86,4 +88,50 @@ export function savedRootAction(
 ): { restore: string } | { forget: true } | null {
   if (urlRootId || currentRootId || !savedRootId) return null
   return exists(savedRootId) ? { restore: savedRootId } : { forget: true }
+}
+
+// Cover every reachable person and separate disconnected branches. The automatic
+// view derives roots from current data; it never writes a generation or marriage.
+export function pickAllRoots(
+  persons: Person[],
+  relationships: Relationship[]
+): Person[] {
+  const map = new Map(persons.map((p) => [p.id, p]))
+  const adj = buildAdjacencyLists(relationships, map)
+  const childIds = new Set(
+    relationships
+      .filter(
+        (r) => r.type === 'biological_child' || r.type === 'adopted_child'
+      )
+      .map((r) => r.person_b)
+  )
+  const ranked = [...persons].sort(
+    (a, b) =>
+      Number(childIds.has(a.id)) - Number(childIds.has(b.id)) ||
+      Number(a.is_in_law) - Number(b.is_in_law) ||
+      (a.generation ?? Infinity) - (b.generation ?? Infinity) ||
+      (a.birth_year ?? Infinity) - (b.birth_year ?? Infinity) ||
+      a.id.localeCompare(b.id)
+  )
+  const covered = new Set<string>(),
+    expanded = new Set<string>()
+  const roots: Person[] = []
+  const walk = (id: string) => {
+    if (expanded.has(id)) return
+    expanded.add(id)
+    covered.add(id)
+    const partners = adj.spousesByPersonId.get(id) ?? []
+    partners.forEach((p) => covered.add(p.person.id))
+    getNodeChildren(id, adj, partners).forEach((child) => walk(child.id))
+  }
+  for (const p of ranked) {
+    if (
+      covered.has(p.id) &&
+      !(adj.childrenByPersonId.get(p.id) ?? []).some((c) => !covered.has(c.id))
+    )
+      continue
+    roots.push(p)
+    walk(p.id)
+  }
+  return roots
 }

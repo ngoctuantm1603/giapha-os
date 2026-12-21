@@ -5,6 +5,7 @@ import { compareBirth } from './compareBirth'
 export interface SpouseData {
   person: Person
   note?: string | null
+  coParent?: boolean
 }
 
 export interface SpouseOrderKey {
@@ -34,6 +35,7 @@ export function compareSpouses(a: SpouseOrderKey, b: SpouseOrderKey): number {
 export interface AdjacencyLists {
   spousesByPersonId: Map<string, SpouseData[]>
   childrenByPersonId: Map<string, Person[]>
+  parentsByChild?: Map<string, string[]>
 }
 
 export interface TreeFilterOptions {
@@ -55,6 +57,8 @@ export function buildAdjacencyLists(
 ): AdjacencyLists {
   const spouses = new Map<string, SpouseEntry[]>()
   const children = new Map<string, Person[]>()
+  const parentsByChild = new Map<string, string[]>()
+  const typedParents = new Map<string, string[]>()
 
   relationships.forEach((r) => {
     if (r.type === 'marriage') {
@@ -71,6 +75,15 @@ export function buildAdjacencyLists(
       if (!children.has(r.person_a)) children.set(r.person_a, [])
       const child = personsMap.get(r.person_b)
       if (child) children.get(r.person_a)?.push(child)
+      if (child && personsMap.has(r.person_a)) {
+        const parents = parentsByChild.get(r.person_b) ?? []
+        if (!parents.includes(r.person_a))
+          parentsByChild.set(r.person_b, [...parents, r.person_a])
+        const key = r.person_b + ':' + r.type
+        const typed = typedParents.get(key) ?? []
+        if (!typed.includes(r.person_a))
+          typedParents.set(key, [...typed, r.person_a])
+      }
     }
   })
 
@@ -88,7 +101,20 @@ export function buildAdjacencyLists(
     )
   })
 
-  return { spousesByPersonId, childrenByPersonId: children }
+  // A co-parent is a display-only card, not a marriage. No inferred DB edge.
+  for (const ids of typedParents.values()) {
+    if (ids.length !== 2) continue
+    for (const [a, b] of [
+      [ids[0], ids[1]],
+      [ids[1], ids[0]]
+    ]) {
+      const person = personsMap.get(b)
+      const list = spousesByPersonId.get(a) ?? []
+      if (person && !list.some((s) => s.person.id === b))
+        spousesByPersonId.set(a, [...list, { person, coParent: true }])
+    }
+  }
+  return { spousesByPersonId, childrenByPersonId: children, parentsByChild }
 }
 
 /**
@@ -106,6 +132,7 @@ export function getNodeChildren(
   const seen = new Set(own.map((c) => c.id))
   const extra: Person[] = []
   spouses.forEach((s) => {
+    if (s.coParent) return // do not pull unrelated children of an unmarried co-parent
     ;(adj.childrenByPersonId.get(s.person.id) || []).forEach((c) => {
       if (seen.has(c.id) || c.id === personId) return
       seen.add(c.id)
@@ -128,10 +155,10 @@ export function extendPath(
  * Children that are not already on the path above them. Cyclic data (A child
  * of B and B child of A) would otherwise nest the same people forever.
  */
-export function childrenOffPath(
-  children: Person[],
+export function childrenOffPath<T extends Person>(
+  children: T[],
   path: ReadonlySet<string>
-): Person[] {
+): T[] {
   if (!children.some((c) => path.has(c.id))) return children
   return children.filter((c) => !path.has(c.id))
 }
@@ -172,8 +199,9 @@ export function getFilteredTreeData(
 
   let spousesList = adj.spousesByPersonId.get(personId) || []
   spousesList = spousesList.filter((s) => {
-    if (hideDaughtersInLaw && s.person.gender === 'female') return false
-    if (hideSonsInLaw && s.person.gender === 'male') return false
+    if (!s.coParent && hideDaughtersInLaw && s.person.gender === 'female')
+      return false
+    if (!s.coParent && hideSonsInLaw && s.person.gender === 'male') return false
     if (hideMales && s.person.gender === 'male') return false
     if (hideFemales && s.person.gender === 'female') return false
     return true
@@ -266,4 +294,39 @@ export function equalizeNodeHeights(container: HTMLElement) {
       el.style.minHeight = `${maxHeight}px`
     })
   })
+}
+
+// Preserve actual parent groups, even when one person has several spouses.
+// Label mismatches (including only one known parent) rather than implying all spouses.
+export function groupedTreeChildren(
+  children: Person[],
+  personId: string,
+  spouses: SpouseData[],
+  adj: AdjacencyLists,
+  personsMap: Map<string, Person>
+): (Person & { parentLabel?: string; parentGroup: string })[] {
+  const visible = new Set([personId, ...spouses.map((s) => s.person.id)])
+  const groups = new Map<
+    string,
+    (Person & { parentLabel?: string; parentGroup: string })[]
+  >()
+  for (const child of children) {
+    const actual = [...(adj.parentsByChild?.get(child.id) ?? [])].sort(
+      (a, b) =>
+        Number(b === personId) - Number(a === personId) || a.localeCompare(b)
+    )
+    const key = [...actual].sort().join(',')
+    const parentLabel =
+      actual.length !== visible.size || actual.some((id) => !visible.has(id))
+        ? actual
+            .map((id) => personsMap.get(id)?.full_name)
+            .filter(Boolean)
+            .join(' & ')
+        : undefined
+    groups.set(key, [
+      ...(groups.get(key) ?? []),
+      { ...child, parentLabel, parentGroup: key }
+    ])
+  }
+  return Array.from(groups.values()).flat()
 }

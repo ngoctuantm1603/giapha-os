@@ -12,8 +12,8 @@ import FamilyNodeCard from './FamilyNodeCard'
 
 interface TreeData {
   person: Person | null
-  spouses: { person: Person }[]
-  children: { id: string; parentLabel?: string }[]
+  spouses: { person: Person; coParent?: boolean; note?: string | null }[]
+  children: { id: string; parentLabel?: string; parentGroup?: string }[]
 }
 
 /** Everything nodes share; a new object re-renders the whole tree. */
@@ -98,6 +98,11 @@ const TreeNode = memo(function TreeNode({
   const data = ctx.getTreeData(personId)
   if (!data.person) return null
 
+  const groups = new Map<string, typeof data.children>()
+  for (const child of data.children) {
+    const key = child.parentGroup ?? child.parentLabel ?? ''
+    groups.set(key, [...(groups.get(key) ?? []), child])
+  }
   const hasChildren = data.children.length > 0
   const isCollapsed = branch === 'collapsed'
 
@@ -119,9 +124,19 @@ const TreeNode = memo(function TreeNode({
           {/* A ring before every spouse: each is married to the person on
               the left (a "+" before the second read as an add button). */}
           {data.spouses.map((spouseData) => (
-            <div key={spouseData.person.id} className='relative flex'>
+            <div
+              key={spouseData.person.id}
+              className='relative flex'
+              title={
+                spouseData.coParent
+                  ? t('vip21CoParent')
+                  : data.person!.full_name + ' · ' + t('relationSpouse')
+              }>
               <FamilyNodeCard
-                isRingVisible
+                isRingVisible={!spouseData.coParent}
+                note={
+                  spouseData.coParent ? t('vip2SharedParents') : spouseData.note
+                }
                 person={spouseData.person}
                 level={level}
               />
@@ -142,16 +157,37 @@ const TreeNode = memo(function TreeNode({
       {/* Children; a branch the user just opened animates in */}
       {hasChildren && !isCollapsed && (
         <ul className={branch === 'opened' ? 'tree-branch-enter' : undefined}>
-          {data.children.map((child) => (
-            <TreeNode
-              key={child.id}
-              personId={child.id}
-              parentLabel={child.parentLabel}
-              level={level + 1}
-              ancestors={path}
-              ctx={ctx}
-            />
-          ))}
+          {groups.size > 1
+            ? Array.from(groups.entries()).map(([key, children]) => (
+                <li key={key}>
+                  <p className='mx-auto w-fit max-w-52 rounded-lg border border-amber-200 bg-amber-50 p-2 text-xs font-medium text-amber-800'>
+                    {children[0].parentLabel
+                      ? t('childOf', { parents: children[0].parentLabel })
+                      : t('relationChildren')}
+                  </p>
+                  <ul>
+                    {children.map((child) => (
+                      <TreeNode
+                        key={child.id}
+                        personId={child.id}
+                        level={level + 1}
+                        ancestors={path}
+                        ctx={ctx}
+                      />
+                    ))}
+                  </ul>
+                </li>
+              ))
+            : data.children.map((child) => (
+                <TreeNode
+                  key={child.id}
+                  personId={child.id}
+                  parentLabel={child.parentLabel}
+                  level={level + 1}
+                  ancestors={path}
+                  ctx={ctx}
+                />
+              ))}
         </ul>
       )}
     </li>

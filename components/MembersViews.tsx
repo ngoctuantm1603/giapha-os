@@ -10,8 +10,7 @@ import { useMemberListView } from '@/context/useMemberListView'
 import { useI18n } from '@/lib/i18n/useI18n'
 import { Person, Relationship } from '@/types'
 import {
-  pickDefaultRootId,
-  resolveRootId,
+  pickAllRoots,
   ROOT_STORAGE_KEY,
   savedRootAction
 } from '@/utils/treeRoot'
@@ -52,30 +51,15 @@ export default function MembersViews({
   const searchParams = useSearchParams()
 
   // Prepare map and roots for tree views
-  const { personsMap, roots, defaultRootId } = useMemo(() => {
-    const pMap = new Map<string, Person>()
-    persons.forEach((p) => pMap.set(p.id, p))
-
-    let finalRootId = rootId
-
-    // If no rootId is provided, open on the earliest ancestor
-    if (!finalRootId || !pMap.has(finalRootId)) {
-      finalRootId = pickDefaultRootId(persons, relationships) ?? null
-    }
-
-    let calculatedRoots: Person[] = []
-    if (finalRootId && pMap.has(finalRootId)) {
-      calculatedRoots = [pMap.get(finalRootId)!]
-    }
-
-    return {
-      personsMap: pMap,
-      roots: calculatedRoots,
-      defaultRootId: finalRootId
-    }
+  const { personsMap, roots } = useMemo(() => {
+    const pMap = new Map(persons.map((p) => [p.id, p]))
+    const roots =
+      rootId && pMap.has(rootId)
+        ? [pMap.get(rootId)!]
+        : pickAllRoots(persons, relationships)
+    return { personsMap: pMap, roots }
   }, [persons, relationships, rootId])
-
-  const activeRootId = resolveRootId(rootId, personsMap, defaultRootId)
+  const activeRootId = rootId && personsMap.has(rootId) ? rootId : null
 
   // Restore the root picked earlier whenever the URL names none: on the first
   // render and after a client navigation from a `?rootId=` link.
@@ -97,7 +81,7 @@ export default function MembersViews({
   return (
     <>
       <main className='flex flex-1 flex-col overflow-auto bg-stone-50/50'>
-        {currentView !== 'list' && persons.length > 0 && activeRootId && (
+        {currentView !== 'list' && persons.length > 0 && (
           <div className='relative z-20 mx-auto flex w-full max-w-7xl flex-col flex-wrap items-center gap-4 px-4 pt-6 pb-2 sm:flex-row sm:justify-between sm:px-6 lg:px-8'>
             <RootSelector persons={persons} currentRootId={activeRootId} />
             <div

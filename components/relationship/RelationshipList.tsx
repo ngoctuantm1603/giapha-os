@@ -1,6 +1,7 @@
 'use client'
 
 import Image from 'next/image'
+import { useState } from 'react'
 
 import DefaultAvatar from '@/components/DefaultAvatar'
 import { EnrichedRelationship } from '@/components/relationship/relationshipTypes'
@@ -16,6 +17,7 @@ interface RelationshipListProps {
   canEdit: boolean
   onPersonClick: (id: string) => void
   onDelete: (relId: string) => void
+  onEditSpouseNote?: (id: string, note: string) => Promise<void>
   onAdd?: (kind: FamilyKind) => void
   onBulk?: () => void
   onOrder?: () => void
@@ -29,12 +31,16 @@ export default function RelationshipList({
   canEdit,
   onPersonClick,
   onDelete,
+  onEditSpouseNote,
   onAdd,
   onBulk,
   onOrder
 }: RelationshipListProps) {
   const avatarUrl = useAvatarUrl()
   const { t } = useI18n()
+  const [edit, setEdit] = useState<{ id: string; note: string } | null>(null)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
 
   const groupByType = (type: (typeof GROUP_ORDER)[number]) =>
     sortRelationshipGroup(
@@ -76,7 +82,7 @@ export default function RelationshipList({
                 {items.map((rel) => (
                   <li
                     key={rel.id}
-                    className='group flex items-center justify-between'>
+                    className='group flex flex-wrap items-center justify-between'>
                     <button
                       onClick={() => onPersonClick(rel.targetPerson.id)}
                       className='-mx-2.5 flex flex-1 items-center gap-3 rounded-xl p-2.5 text-left transition-colors duration-200 hover:bg-stone-100'>
@@ -124,6 +130,20 @@ export default function RelationshipList({
                         )}
                       </div>
                     </button>
+                    {canEdit &&
+                      rel.direction === 'spouse' &&
+                      onEditSpouseNote && (
+                        <button
+                          type='button'
+                          className='btn print:hidden'
+                          disabled={saving}
+                          onClick={() => {
+                            setEdit({ id: rel.id, note: rel.note ?? '' })
+                            setError('')
+                          }}>
+                          {t('vip21EditSpouseNote')}
+                        </button>
+                      )}
                     {canEdit && rel.direction !== 'child_in_law' && (
                       <button
                         onClick={() => onDelete(rel.id)}
@@ -147,6 +167,54 @@ export default function RelationshipList({
                           <line x1='14' x2='14' y1='11' y2='17' />
                         </svg>
                       </button>
+                    )}
+                    {edit?.id === rel.id && canEdit && onEditSpouseNote && (
+                      <div className='mt-2 w-full space-y-2 rounded-lg border p-2 print:hidden'>
+                        <label className='block text-sm'>
+                          {t('relationshipNote')}
+                          <input
+                            className='w-full rounded-lg border p-2'
+                            maxLength={1000}
+                            value={edit.note}
+                            onChange={(e) =>
+                              setEdit({ ...edit, note: e.target.value })
+                            }
+                          />
+                        </label>
+                        {error && (
+                          <p role='alert' className='text-sm text-red-700'>
+                            {error}
+                          </p>
+                        )}
+                        <div className='flex gap-2'>
+                          <button
+                            className='btn-primary'
+                            type='button'
+                            disabled={saving}
+                            onClick={async () => {
+                              setSaving(true)
+                              try {
+                                await onEditSpouseNote(edit.id, edit.note)
+                                setEdit(null)
+                              } catch (e) {
+                                setError(
+                                  e instanceof Error ? e.message : String(e)
+                                )
+                              } finally {
+                                setSaving(false)
+                              }
+                            }}>
+                            {t('save')}
+                          </button>
+                          <button
+                            type='button'
+                            className='btn'
+                            disabled={saving}
+                            onClick={() => setEdit(null)}>
+                            {t('cancel')}
+                          </button>
+                        </div>
+                      </div>
                     )}
                   </li>
                 ))}

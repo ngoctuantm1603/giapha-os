@@ -15,7 +15,8 @@ import {
   AdjacencyLists,
   childrenOffPath,
   extendPath,
-  getFilteredTreeData
+  getFilteredTreeData,
+  groupedTreeChildren
 } from '@/utils/treeHelpers'
 
 import DefaultAvatar from './DefaultAvatar'
@@ -40,7 +41,7 @@ export interface MindmapContextData {
 const NO_ANCESTORS: ReadonlySet<string> = new Set()
 
 const getTreeData = (personId: string, ctx: MindmapContextData) => {
-  return getFilteredTreeData(personId, ctx.personsMap, ctx.adj, {
+  const data = getFilteredTreeData(personId, ctx.personsMap, ctx.adj, {
     hideDaughtersInLaw: ctx.hideDaughtersInLaw,
     hideSonsInLaw: ctx.hideSonsInLaw,
     hideDaughters: ctx.hideDaughters,
@@ -48,6 +49,16 @@ const getTreeData = (personId: string, ctx: MindmapContextData) => {
     hideMales: ctx.hideMales,
     hideFemales: ctx.hideFemales
   })
+  return {
+    ...data,
+    children: groupedTreeChildren(
+      data.children,
+      personId,
+      data.spouses,
+      ctx.adj,
+      ctx.personsMap
+    )
+  }
 }
 
 function NodeAvatar({ person }: { person: Person }) {
@@ -105,7 +116,7 @@ function NodeCard({
 }: {
   person: Person
   ctx: MindmapContextData
-  spouses: { person: Person; note?: string | null }[]
+  spouses: { person: Person; note?: string | null; coParent?: boolean }[]
 }) {
   const { t } = useI18n()
   return (
@@ -156,7 +167,7 @@ function SpouseChips({
   spouses,
   ctx
 }: {
-  spouses: { person: Person; note?: string | null }[]
+  spouses: { person: Person; note?: string | null; coParent?: boolean }[]
   ctx: MindmapContextData
 }) {
   const avatarUrl = useAvatarUrl()
@@ -174,10 +185,12 @@ function SpouseChips({
             }}
             className={`group/spouse flex cursor-pointer flex-col items-center gap-1 rounded-xl border border-stone-200/60 bg-stone-50/50 p-1.5 transition hover:border-amber-300 hover:bg-white ${spouseData.person.is_deceased ? 'opacity-80 grayscale-[0.3]' : ''}`}
             title={
-              spouseData.note ||
-              (spouseData.person.gender === 'male'
-                ? t('inLawMale')
-                : t('inLawFemale'))
+              spouseData.coParent
+                ? t('vip21CoParent')
+                : spouseData.note ||
+                  (spouseData.person.gender === 'male'
+                    ? t('inLawMale')
+                    : t('inLawFemale'))
             }>
             {ctx.showAvatar && (
               <div
@@ -272,18 +285,21 @@ export function ExpandToggle({
 export const MindmapNode = memo(
   ({
     personId,
+    parentLabel,
     level = 0,
     isLast = false,
     ancestors = NO_ANCESTORS,
     ctx
   }: {
     personId: string
+    parentLabel?: string
     level?: number
     isLast?: boolean
     /** People above this node on its path; they are never drawn again below it. */
     ancestors?: ReadonlySet<string>
     ctx: MindmapContextData
   }) => {
+    const { t } = useI18n()
     const data = getTreeData(personId, ctx)
     const path = useMemo(
       () => extendPath(ancestors, personId),
@@ -321,6 +337,11 @@ export const MindmapNode = memo(
         {/* Draw the connecting L-shape line from the parent to this node */}
         {level > 0 && <NodeConnectors isLast={isLast} />}
 
+        {parentLabel && (
+          <p className='ml-7 text-xs text-amber-800'>
+            {t('childOf', { parents: parentLabel })}
+          </p>
+        )}
         <div className='group relative z-10 flex items-center gap-2'>
           {/* Expand/Collapse Toggle or spacer */}
           <div className='z-10 flex size-5 shrink-0 items-center justify-center bg-transparent'>
@@ -349,6 +370,7 @@ export const MindmapNode = memo(
                   <MindmapNode
                     key={child.id}
                     personId={child.id}
+                    parentLabel={child.parentLabel}
                     level={level + 1}
                     isLast={index === children.length - 1}
                     ancestors={path}

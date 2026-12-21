@@ -24,6 +24,7 @@ import { createClient } from '@/utils/supabase/client'
 import { RelationshipNotDeletedError } from '@/utils/writeErrors'
 
 import BulkAddChildrenSection from './relationship/BulkAddChildrenSection'
+import BulkAddSiblingsSection from './relationship/BulkAddSiblingsSection'
 import ChildOrderEditor from './relationship/ChildOrderEditor'
 import FamilyEntry from './relationship/FamilyEntry'
 import RelationshipErrorBanner from './relationship/RelationshipErrorBanner'
@@ -80,6 +81,11 @@ export default function RelationshipManager({
   // Which admin form is open (mutually exclusive)
   const [isAdding, setIsAdding] = useState(false)
   const [isBulk, setIsBulk] = useState(false)
+  const [bulkKind, setBulkKind] = useState<'child' | 'sibling'>('child')
+  const openBulk = (kind: 'child' | 'sibling') => {
+    setBulkKind(kind)
+    setIsBulk(true)
+  }
   const [isOrder, setIsOrder] = useState(false)
   const [initialKind, setInitialKind] = useState<FamilyKind>('child')
   const [draft, setDraft] = useState<SiblingDraft | undefined>()
@@ -205,8 +211,19 @@ export default function RelationshipManager({
       canEdit={canEdit}
       onPersonClick={handlePersonClick}
       onDelete={handleDelete}
+      onEditSpouseNote={async (id, note) => {
+        const { error } = await supabase
+          .from('relationships')
+          .update({ note: note.trim() || null })
+          .eq('id', id)
+          .eq('type', 'marriage')
+          .select('id')
+          .single()
+        if (error) throw new Error(error.message)
+        handleSaved(t('vip2Saved'))
+      }}
       onAdd={!busy ? openAdd : undefined}
-      onBulk={!busy ? () => setIsBulk(true) : undefined}
+      onBulk={!busy ? () => openBulk('child') : undefined}
       onOrder={!busy ? () => setIsOrder(true) : undefined}
     />
   )
@@ -228,6 +245,7 @@ export default function RelationshipManager({
         refresh={refresh}
         onPersonClick={handlePersonClick}
         onAdd={!busy ? () => openAdd('sibling') : undefined}
+        onBulk={!busy ? () => openBulk('sibling') : undefined}
         onResume={(d) => {
           setInitialKind('sibling')
           setDraft(d)
@@ -284,7 +302,15 @@ export default function RelationshipManager({
             }}
           />
         )}
-        {canEdit && isBulk && (
+        {canEdit && isBulk && bulkKind === 'sibling' && (
+          <BulkAddSiblingsSection
+            person={person}
+            relationships={relationships}
+            onClose={() => setIsBulk(false)}
+            onSaved={handleSaved}
+          />
+        )}
+        {canEdit && isBulk && bulkKind === 'child' && (
           <BulkAddChildrenSection
             person={person}
             spouseOptions={relationships.filter(
@@ -306,9 +332,9 @@ export default function RelationshipManager({
             person={person}
             relationships={relationships}
             onCancel={() => setIsAdding(false)}
-            onBulk={() => {
+            onBulk={(kind) => {
               setIsAdding(false)
-              setIsBulk(true)
+              openBulk(kind)
             }}
             onSaved={(warning) => {
               setIsAdding(false)

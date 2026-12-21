@@ -13,6 +13,7 @@ export type QualityIssue =
   | 'vip2InvalidAge'
   | 'vip2MissingBirthday'
   | 'vip2DuplicateOrder'
+  | 'vip21UnrecordedMarriage'
 export function reviewFamily(
   persons: Person[],
   relations: Relationship[]
@@ -26,11 +27,17 @@ export function reviewFamily(
     vip2Cycle: [],
     vip2InvalidAge: [],
     vip2MissingBirthday: [],
-    vip2DuplicateOrder: []
+    vip2DuplicateOrder: [],
+    vip21UnrecordedMarriage: []
   }
   const map = new Map(persons.map((p) => [p.id, p]))
   const parents = relations.filter(
     (r) => r.type === 'biological_child' || r.type === 'adopted_child'
+  )
+  const marriages = new Set(
+    relations
+      .filter((r) => r.type === 'marriage')
+      .map((r) => [r.person_a, r.person_b].sort().join(','))
   )
   const linked = new Set(relations.flatMap((r) => [r.person_a, r.person_b]))
   const incoming = new Map<string, Relationship[]>(),
@@ -55,6 +62,14 @@ export function reviewFamily(
       ).size === 1
     )
       add('vip2OneParent', p)
+    const biological = links
+      .filter((r) => r.type === 'biological_child')
+      .map((r) => r.person_a)
+    if (
+      biological.length === 2 &&
+      !marriages.has([...biological].sort().join(','))
+    )
+      add('vip21UnrecordedMarriage', p)
     if (!linked.has(p.id)) add('vip2NoLinks', p)
     if (p.birth_year == null) add('vip2MissingBirthday', p)
     const name = normalizeSearchText(p.full_name)

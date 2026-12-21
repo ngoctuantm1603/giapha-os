@@ -63,7 +63,7 @@ interface Props {
   initialKind?: Kind
   draft?: SiblingDraft
   onCancel: () => void
-  onBulk: () => void
+  onBulk: (kind: 'child' | 'sibling') => void
   onSaved: (warning?: string) => void
 }
 
@@ -132,6 +132,10 @@ export default function FamilyEntry({
   const [processing, setProcessing] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [warning, setWarning] = useState<string | null>(null)
+  const [marriageConflict, setMarriageConflict] = useState(false)
+  const [marriagePolicy, setMarriagePolicy] = useState<'auto' | 'yes' | 'no'>(
+    'auto'
+  )
 
   useEffect(() => {
     let live = true
@@ -301,6 +305,8 @@ export default function FamilyEntry({
   const resetWarning = () => {
     setError(null)
     setWarning(null)
+    setMarriageConflict(false)
+    setMarriagePolicy('auto')
   }
   const chooseKind = (next: Kind) => {
     setKind(next)
@@ -329,13 +335,16 @@ export default function FamilyEntry({
     setAllowDuplicate(false)
     resetWarning()
   }
-  const save = async (acceptWarning = false) => {
+  const save = async (acceptWarning = false, policy = marriagePolicy) => {
     if (!ready) return
     setProcessing(true)
     setError(null)
     setWarning(null)
+    setMarriageConflict(false)
+    setMarriagePolicy(policy)
     try {
-      const { error: err } = await supabase.rpc('vippro2_add_relative', {
+      const { data, error: err } = await supabase.rpc('vippro21_add_relative', {
+        p_parent_marriage: policy,
         p_anchor: person.id,
         p_kind: kind,
         p_target: mode === 'existing' ? targetId : null,
@@ -360,6 +369,10 @@ export default function FamilyEntry({
         p_accept_warning: acceptWarning
       })
       if (err) {
+        if (err.message === 'vip21MarriageConflict') {
+          setMarriageConflict(true)
+          return
+        }
         if (warnErrors.has(err.message)) {
           setWarning(t(err.message as TranslationKey))
           return
@@ -372,10 +385,13 @@ export default function FamilyEntry({
         return
       }
       onSaved(
-        person.generation == null ||
-          ((kind === 'father' || kind === 'mother') && person.generation === 1)
-          ? t('vipGenerationHint')
-          : undefined
+        data?.marriage_created
+          ? t('vip21MarriageSaved')
+          : person.generation == null ||
+              ((kind === 'father' || kind === 'mother') &&
+                person.generation === 1)
+            ? t('vipGenerationHint')
+            : undefined
       )
     } catch (e) {
       setError(
@@ -490,13 +506,13 @@ export default function FamilyEntry({
           </select>
         </label>
       )}
-      {kind === 'child' && (
+      {(kind === 'child' || kind === 'sibling') && (
         <button
           type='button'
           className='btn'
           disabled={processing}
-          onClick={onBulk}>
-          {t('vipBulk')}
+          onClick={() => onBulk(kind)}>
+          {t(kind === 'sibling' ? 'vip21BulkSiblings' : 'vipBulk')}
         </button>
       )}
       <fieldset disabled={processing} className='space-y-3'>
@@ -889,6 +905,11 @@ export default function FamilyEntry({
           }}
         />
       </label>
+      {(((kind === 'father' || kind === 'mother') &&
+        type === 'biological_child') ||
+        (kind === 'sibling' && extras.length > 0)) && (
+        <p className='text-sm text-stone-600'>{t('vip21MarriageHint')}</p>
+      )}
       <div className='space-y-1 rounded-lg border border-stone-200 bg-white p-3'>
         <p className='text-sm font-medium'>{t('vipConfirm')}</p>
         <p>
@@ -908,6 +929,29 @@ export default function FamilyEntry({
         <p role='alert' className='text-sm text-red-700'>
           {error}
         </p>
+      )}
+      {marriageConflict && (
+        <div
+          role='alert'
+          className='space-y-2 rounded-lg border border-amber-300 bg-amber-50 p-3'>
+          <p>{t('vip21MarriageConflict')}</p>
+          <div className='flex flex-wrap gap-2'>
+            <button
+              type='button'
+              className='btn'
+              disabled={processing}
+              onClick={() => save(false, 'yes')}>
+              {t('vip21LinkMarriage')}
+            </button>
+            <button
+              type='button'
+              className='btn'
+              disabled={processing}
+              onClick={() => save(false, 'no')}>
+              {t('vip21ParentsOnly')}
+            </button>
+          </div>
+        </div>
       )}
       {warning && (
         <div

@@ -199,6 +199,18 @@ export function createBubbleTreeRenderer({
     .attr('stroke', '#d6d3d1')
     .attr('stroke-width', 2)
 
+  link.append('title').text((d) => d.parentLabel ?? '')
+  const linkLabels = g
+    .append('g')
+    .selectAll('text')
+    .data(links.filter((d) => d.parentLabel))
+    .join('text')
+    .attr('font-size', '10px')
+    .attr('text-anchor', 'middle')
+    .attr('fill', '#92400e')
+    .attr('pointer-events', 'none')
+    .text((d) => d.parentLabel ?? '')
+
   // Click, Enter and Space all select the node and centre it.
   const activateNode = (d: GraphNode) => {
     if (d.x != null && d.y != null) {
@@ -339,6 +351,15 @@ export function createBubbleTreeRenderer({
       .attr('x2', (d) => (d.target as GraphNode).x!)
       .attr('y2', (d) => (d.target as GraphNode).y!)
 
+    linkLabels
+      .attr(
+        'x',
+        (d) => ((d.source as GraphNode).x! + (d.target as GraphNode).x!) / 2
+      )
+      .attr(
+        'y',
+        (d) => ((d.source as GraphNode).y! + (d.target as GraphNode).y!) / 2 - 5
+      )
     nodeSelection!.attr('transform', (d) => `translate(${d.x},${d.y})`)
   })
   // The layout has settled: show the whole family, unless the user already

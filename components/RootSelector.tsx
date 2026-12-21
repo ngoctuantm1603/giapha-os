@@ -3,7 +3,7 @@
 import { useMemberListView } from '@/context/useMemberListView'
 import { useI18n } from '@/lib/i18n/useI18n'
 import { Person } from '@/types'
-import { saveChosenRoot } from '@/utils/treeRoot'
+import { ROOT_STORAGE_KEY, saveChosenRoot } from '@/utils/treeRoot'
 
 import PersonSelector from './PersonSelector'
 
@@ -12,7 +12,7 @@ export default function RootSelector({
   currentRootId
 }: {
   persons: Person[]
-  currentRootId: string
+  currentRootId: string | null
 }) {
   const { t } = useI18n()
   const { setRootId } = useMemberListView()
@@ -22,12 +22,14 @@ export default function RootSelector({
       persons={persons}
       selectedId={currentRootId}
       onSelect={(id) => {
-        if (!id) return
         setRootId(id)
-        saveChosenRoot(window.localStorage, id)
+        if (id) saveChosenRoot(window.localStorage, id)
+        else window.localStorage.removeItem(ROOT_STORAGE_KEY)
       }}
       placeholder={t('choosePerson')}
-      label={t('displayRoot')}
+      label={t('vip21Branch')}
+      showAllOption
+      allOptionLabel={t('vip21AllFamily')}
       className='w-full sm:w-72'
     />
   )
