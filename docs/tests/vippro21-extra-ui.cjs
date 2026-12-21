@@ -18,7 +18,6 @@ async function rows(path){const r=await api('admin','GET',path);assert.equal(r.s
 async function create(name,gender,year){const r=await api('admin','POST','persons',{full_name:name,gender,birth_year:year},'return=representation');assert.equal(r.status,201,JSON.stringify(r.data));return r.data[0]}
 async function rpc(body,role='admin'){const r=await api(role,'POST','rpc/vippro2_add_relative',body);assert.equal(r.status,200,JSON.stringify(r.data));return r.data}
 function body(anchor,kind,target,extra={}){return {p_anchor:anchor,p_kind:kind,p_target:target,p_new:null,p_parent_ids:[],p_type:'biological_child',p_note:'',...extra}}
-async function until(fn,msg){for(let n=0;n<60;n++){if(await fn())return;await new Promise(r=>setTimeout(r,250))}throw Error(msg)}
 async function personByName(name){return (await rows('persons?full_name=eq.'+encodeURIComponent(name)))[0]}
 async function links(child){return await rows('relationships?person_b=eq.'+child+'&type=eq.biological_child')}
 async function login(browser,role,viewport={width:1400,height:900}){
@@ -27,9 +26,6 @@ async function login(browser,role,viewport={width:1400,height:900}){
  await p.goto(base+'/login');await p.locator('#email-address').fill(a[role].email);await p.locator('#password').fill(a[role].password);await p.locator('button[type=submit]').click();await p.waitForURL(/\/dashboard/,{timeout:20000});return {ctx,p}
 }
 async function open(p,id){await p.goto(base+'/dashboard/members/'+id);await p.getByRole('button',{name:'Thêm người thân',exact:false}).first().waitFor()}
-async function entry(p,kind){const btn=p.getByRole('button',{name:kind,exact:true});await btn.click();const form=p.getByRole('region',{name:'Thêm người thân'});await form.waitFor();return form}
-async function newPerson(form,name,gender,year,order){await form.getByRole('radio',{name:'Tạo hồ sơ người mới'}).check();await form.getByLabel('Họ và tên',{exact:true}).first().fill(name);await form.getByRole('combobox',{name:'Giới tính',exact:true}).selectOption(gender);if(year)await form.getByLabel('Năm sinh (tùy chọn)',{exact:true}).first().fill(year);if(order)await form.locator('input[type=number]').last().fill(order)}
-async function save(form){await form.getByRole('button',{name:'Lưu',exact:true}).click();await form.waitFor({state:'detached',timeout:15000})}
 async function snapshot(p,name){await p.screenshot({path:'screenshots/v2-'+name+'.png',fullPage:true})}
 ;(async()=>{
  await refreshTokens()

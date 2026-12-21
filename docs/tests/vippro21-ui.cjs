@@ -28,7 +28,6 @@ async function login(browser,role,viewport={width:1400,height:900}){
 }
 async function open(p,id){await p.goto(base+'/dashboard/members/'+id);await p.getByRole('button',{name:'Thêm người thân',exact:false}).first().waitFor()}
 async function entry(p,kind){const btn=p.getByRole('button',{name:kind,exact:true});await btn.click();const form=p.getByRole('region',{name:'Thêm người thân'});await form.waitFor();return form}
-async function newPerson(form,name,gender,year,order){await form.getByRole('radio',{name:'Tạo hồ sơ người mới'}).check();await form.getByLabel('Họ và tên',{exact:true}).first().fill(name);await form.getByRole('combobox',{name:'Giới tính',exact:true}).selectOption(gender);if(year)await form.getByLabel('Năm sinh (tùy chọn)',{exact:true}).first().fill(year);if(order)await form.locator('input[type=number]').last().fill(order)}
 async function save(form){await form.getByRole('button',{name:'Lưu',exact:true}).click();await form.waitFor({state:'detached',timeout:15000})}
 async function snapshot(p,name){await p.screenshot({path:'screenshots/v21-'+name+'.png',fullPage:true})}
 async function marriage(a,b){
