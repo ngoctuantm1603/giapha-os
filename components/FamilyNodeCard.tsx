@@ -115,10 +115,10 @@ function FamilyNodeCard({
   // Deceased is greyed inside the card, so the frame keeps its colour.
   const faded = isDeceased ? 'opacity-80 grayscale-[0.4]' : ''
   const frame = isSpouse
-    ? 'border-2 border-sky-500 bg-sky-200 text-sky-950'
+    ? 'border-2 border-stone-300 bg-white text-stone-900'
     : badge?.eldest
       ? 'border-2 border-red-900 bg-red-800 text-white'
-      : 'border-2 border-red-400 bg-red-200 text-red-950'
+      : 'border-2 border-stone-300 bg-white text-stone-900'
   const tagged = Boolean(badge || (isSpouse && role))
 
   const content = (

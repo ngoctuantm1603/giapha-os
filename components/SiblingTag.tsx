@@ -24,13 +24,13 @@ export default function SiblingTag({
           className={`rounded-full border px-2 py-0.5 text-xs leading-tight font-medium ${
             badge.eldest
               ? 'border-red-900 bg-white font-semibold text-red-900'
-              : 'border-red-400 bg-white text-red-900'
+              : 'border-stone-300 bg-white text-stone-800'
           }`}>
           {label}
         </span>
       )}
       {showAdopted && badge.adopted && (
-        <span className='rounded-full border border-violet-300 bg-violet-50 px-2 py-0.5 text-xs leading-tight font-medium text-violet-900'>
+        <span className='rounded-full border border-stone-300 bg-white px-2 py-0.5 text-xs leading-tight font-medium text-stone-800'>
           {t('vip23Adopted')}
         </span>
       )}
@@ -41,7 +41,7 @@ export default function SiblingTag({
 /** "Con dâu" / "Con rể" / "Vợ" / "Chồng", in the same shape. */
 export function SpouseTag({ label }: { label: string }) {
   return (
-    <span className='rounded-full border border-sky-500 bg-white px-2 py-0.5 text-xs leading-tight font-medium whitespace-nowrap text-sky-950'>
+    <span className='rounded-full border border-stone-300 bg-white px-2 py-0.5 text-xs leading-tight font-medium whitespace-nowrap text-stone-800'>
       {label}
     </span>
   )

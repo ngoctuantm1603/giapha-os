@@ -134,7 +134,7 @@ function NodeCard({
   const { t } = useI18n()
   return (
     <div
-      className={`group/card relative flex flex-wrap items-center gap-2 overflow-hidden rounded-2xl p-2 transition duration-300 sm:p-2.5 ${badge?.eldest ? 'border-2 border-red-900 bg-red-800 text-white' : 'border-2 border-red-400 bg-red-200 text-red-950'}`}>
+      className={`group/card relative flex flex-wrap items-center gap-2 overflow-hidden rounded-2xl p-2 transition duration-300 sm:p-2.5 ${badge?.eldest ? 'border-2 border-red-900 bg-red-800 text-white' : 'border-2 border-stone-300 bg-white text-stone-900'}`}>
       <button
         type='button'
         aria-label={person.full_name}
@@ -202,7 +202,7 @@ function SpouseChips({
               e.stopPropagation()
               ctx.setMemberModalId(spouseData.person.id)
             }}
-            className={`group/spouse flex cursor-pointer flex-col items-center gap-1 rounded-xl border-2 border-sky-500 bg-sky-200 p-1.5 transition hover:border-sky-800 ${spouseData.person.is_deceased ? 'opacity-80 grayscale-[0.3]' : ''}`}
+            className={`group/spouse flex cursor-pointer flex-col items-center gap-1 rounded-xl border-2 border-stone-300 bg-white p-1.5 transition hover:border-stone-500 ${spouseData.person.is_deceased ? 'opacity-80 grayscale-[0.3]' : ''}`}
             title={
               spouseData.coParent
                 ? t('vip21CoParent')
