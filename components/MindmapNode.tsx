@@ -134,7 +134,7 @@ function NodeCard({
   const { t } = useI18n()
   return (
     <div
-      className={`group/card relative flex flex-wrap items-center gap-2 overflow-hidden rounded-2xl p-2 transition duration-300 sm:p-2.5 ${badge?.eldest ? 'border-2 border-red-900 bg-red-800 text-white' : 'border-2 border-stone-300 bg-white text-stone-900'}`}>
+      className={`group/card relative flex flex-wrap items-center gap-2 overflow-hidden rounded-2xl p-2 transition duration-300 sm:p-2.5 ${badge?.eldest ? 'border-2 border-amber-500 bg-amber-100 text-amber-950' : 'border-2 border-stone-300 bg-white text-stone-900'}`}>
       <button
         type='button'
         aria-label={person.full_name}

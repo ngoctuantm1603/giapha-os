@@ -192,7 +192,8 @@ const TreeNode = memo(function TreeNode({
           {data.spouses.map((spouseData) => (
             <div
               key={spouseData.person.id}
-              className='relative flex'
+              // Starts a little lower than the child of the family
+              className='relative mt-5 flex'
               title={
                 spouseData.coParent
                   ? t('vip21CoParent')

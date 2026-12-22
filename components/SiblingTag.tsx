@@ -23,7 +23,7 @@ export default function SiblingTag({
         <span
           className={`rounded-full border px-2 py-0.5 text-xs leading-tight font-medium ${
             badge.eldest
-              ? 'border-red-900 bg-white font-semibold text-red-900'
+              ? 'border-amber-700 bg-amber-700 text-white'
               : 'border-stone-300 bg-white text-stone-800'
           }`}>
           {label}

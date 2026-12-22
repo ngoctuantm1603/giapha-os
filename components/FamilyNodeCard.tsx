@@ -117,7 +117,7 @@ function FamilyNodeCard({
   const frame = isSpouse
     ? 'border-2 border-stone-300 bg-white text-stone-900'
     : badge?.eldest
-      ? 'border-2 border-red-900 bg-red-800 text-white'
+      ? 'border-2 border-amber-500 bg-amber-100 text-amber-950'
       : 'border-2 border-stone-300 bg-white text-stone-900'
   const tagged = Boolean(badge || (isSpouse && role))
 
