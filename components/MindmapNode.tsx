@@ -10,7 +10,11 @@ import { useI18n } from '@/lib/i18n/useI18n'
 import { Person, Relationship } from '@/types'
 import { EXPORT_IGNORE_PROPS } from '@/utils/exportFilter'
 import { lifeYearsLabel } from '@/utils/memberSearch'
-import type { SiblingBadge, SiblingBadgeOf } from '@/utils/siblingRank'
+import {
+  spouseRoleKey,
+  type SiblingBadge,
+  type SiblingBadgeOf
+} from '@/utils/siblingRank'
 import { getAvatarBg } from '@/utils/styleHelpers'
 import {
   AdjacencyLists,
@@ -22,7 +26,7 @@ import {
 import { splitDrawnChildren } from '@/utils/treeRoot'
 
 import DefaultAvatar from './DefaultAvatar'
-import SiblingTag from './SiblingTag'
+import SiblingTag, { SpouseTag } from './SiblingTag'
 
 export interface MindmapContextData {
   personsMap: Map<string, Person>
@@ -130,7 +134,7 @@ function NodeCard({
   const { t } = useI18n()
   return (
     <div
-      className={`group/card relative flex flex-wrap items-center gap-2 overflow-hidden rounded-2xl p-2 transition duration-300 sm:p-2.5 ${badge?.eldest ? 'border-[3px] border-amber-600 bg-amber-50' : 'border-2 border-emerald-700 bg-white'}`}>
+      className={`group/card relative flex flex-wrap items-center gap-2 overflow-hidden rounded-2xl p-2 transition duration-300 sm:p-2.5 ${badge?.eldest ? 'border-2 border-red-900 bg-red-800 text-white' : 'border-2 border-red-400 bg-red-200 text-red-950'}`}>
       <button
         type='button'
         aria-label={person.full_name}
@@ -142,12 +146,12 @@ function NodeCard({
           className={`flex min-w-0 flex-1 items-center gap-2.5 ${person.is_deceased ? 'opacity-80 grayscale-[0.3]' : ''}`}>
           {ctx.showAvatar && <NodeAvatar person={person} />}
           <div className='flex min-w-0 flex-1 flex-col'>
-            <span className='mb-0.5 truncate text-sm leading-tight font-medium text-stone-900 transition-colors group-hover/card:text-amber-700'>
+            <span className='mb-0.5 truncate text-sm leading-tight font-medium group-hover/card:underline'>
               {person.full_name}
             </span>
-            <span className='flex items-center gap-1 truncate text-sm font-medium text-stone-500'>
+            <span className='flex items-center gap-1 truncate text-sm font-medium'>
               <svg
-                className='size-3 shrink-0 text-stone-400'
+                className='size-3 shrink-0'
                 fill='none'
                 viewBox='0 0 24 24'
                 stroke='currentColor'>
@@ -168,7 +172,9 @@ function NodeCard({
         {badge && <SiblingTag badge={badge} />}
 
         {/* Spouses attached to node */}
-        {spouses.length > 0 && <SpouseChips spouses={spouses} ctx={ctx} />}
+        {spouses.length > 0 && (
+          <SpouseChips spouses={spouses} ctx={ctx} isRoot={!badge} />
+        )}
       </div>
     </div>
   )
@@ -176,8 +182,10 @@ function NodeCard({
 
 function SpouseChips({
   spouses,
-  ctx
+  ctx,
+  isRoot
 }: {
+  isRoot: boolean
   spouses: { person: Person; note?: string | null; coParent?: boolean }[]
   ctx: MindmapContextData
 }) {
@@ -194,7 +202,7 @@ function SpouseChips({
               e.stopPropagation()
               ctx.setMemberModalId(spouseData.person.id)
             }}
-            className={`group/spouse flex cursor-pointer flex-col items-center gap-1 rounded-xl border border-dashed border-stone-300 bg-stone-50 p-1.5 transition hover:border-amber-300 hover:bg-white ${spouseData.person.is_deceased ? 'opacity-80 grayscale-[0.3]' : ''}`}
+            className={`group/spouse flex cursor-pointer flex-col items-center gap-1 rounded-xl border-2 border-sky-500 bg-sky-200 p-1.5 transition hover:border-sky-800 ${spouseData.person.is_deceased ? 'opacity-80 grayscale-[0.3]' : ''}`}
             title={
               spouseData.coParent
                 ? t('vip21CoParent')
@@ -220,9 +228,14 @@ function SpouseChips({
                 )}
               </div>
             )}
-            <span className='max-w-12.5 truncate text-center text-sm font-medium text-stone-600'>
+            <span className='max-w-16 truncate text-center text-sm font-medium text-stone-900'>
               {spouseData.person.full_name.split(' ').pop()}
             </span>
+            {!spouseData.coParent && (
+              <SpouseTag
+                label={t(spouseRoleKey(spouseData.person.gender, isRoot))}
+              />
+            )}
           </button>
         )
       })}

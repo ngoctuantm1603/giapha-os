@@ -352,7 +352,7 @@ export default function FamilyTree({
           <div
             ref={treeRef}
             id='export-container'
-            className={`css-tree w-max p-4 transition-opacity duration-200 ${isDragging ? 'opacity-90' : ''}`}
+            className={`css-tree w-max p-4 ${showAvatar ? '[--tree-card:5rem] sm:[--tree-card:6rem] md:[--tree-card:7rem]' : '[--tree-card:5rem]'} transition-opacity duration-200 ${isDragging ? 'opacity-90' : ''}`}
             style={{
               transform: `scale(${scale})`,
               transformOrigin: 'top left'

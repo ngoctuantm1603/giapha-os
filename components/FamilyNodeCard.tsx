@@ -10,12 +10,12 @@ import type { SiblingBadge } from '@/utils/siblingRank'
 import { getAvatarBg } from '@/utils/styleHelpers'
 
 import DefaultAvatar from './DefaultAvatar'
-import SiblingTag from './SiblingTag'
+import SiblingTag, { SpouseTag } from './SiblingTag'
 
 interface FamilyNodeCardProps {
   person: Person
   role?: string // e.g., "Con dâu", "Con rể", "Vợ"
-  /** Married into the line: drawn smaller and lighter. */
+  /** Married into the line: same size and weight, another frame colour. */
   isSpouse?: boolean
   badge?: SiblingBadge | null
   note?: string | null
@@ -25,12 +25,12 @@ interface FamilyNodeCardProps {
   level: number
 }
 
-function PersonAvatar({ person, small }: { person: Person; small: boolean }) {
+function PersonAvatar({ person }: { person: Person }) {
   const avatarUrl = useAvatarUrl()
   return (
     <div className='relative z-10 mb-1.5 sm:mb-2'>
       <div
-        className={`flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full text-sm text-white shadow-lg ring-2 ring-white transition-transform duration-300 group-hover:scale-105 ${small ? 'opacity-75 sm:size-10' : 'sm:h-12 sm:w-12 md:h-14 md:w-14'} ${getAvatarBg(person.gender)} `}>
+        className={`flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full text-sm text-white shadow-lg ring-2 ring-white transition-transform duration-300 group-hover:scale-105 sm:h-12 sm:w-12 md:h-14 md:w-14 ${getAvatarBg(person.gender)} `}>
         {avatarUrl(person.avatar_url) ? (
           <Image
             unoptimized
@@ -51,12 +51,10 @@ function PersonAvatar({ person, small }: { person: Person; small: boolean }) {
 function PersonName({
   person,
   showAvatar,
-  isSpouse,
   onClickName
 }: {
   person: Person
   showAvatar: boolean
-  isSpouse: boolean
   onClickName?: (e: React.MouseEvent) => void
 }) {
   const nameText = showAvatar
@@ -71,7 +69,7 @@ function PersonName({
     return (
       <button
         type='button'
-        className={`cursor-pointer text-center leading-tight ${isSpouse ? 'text-xs font-normal text-stone-600' : 'text-sm font-semibold text-stone-900'} transition-colors group-hover:text-amber-700 hover:underline`}
+        className={`cursor-pointer text-center text-sm leading-tight font-semibold group-hover:underline`}
         title={person.full_name}
         onClick={(e) => {
           e.stopPropagation()
@@ -85,7 +83,7 @@ function PersonName({
 
   return (
     <div
-      className={`cursor-pointer text-center leading-tight ${isSpouse ? 'text-xs font-normal text-stone-600' : 'text-sm font-semibold text-stone-900'} transition-colors group-hover:text-amber-800`}
+      className={`cursor-pointer text-center text-sm leading-tight font-semibold group-hover:underline`}
       title={person.full_name}>
       {nameText}
     </div>
@@ -117,18 +115,22 @@ function FamilyNodeCard({
   // Deceased is greyed inside the card, so the frame keeps its colour.
   const faded = isDeceased ? 'opacity-80 grayscale-[0.4]' : ''
   const frame = isSpouse
-    ? 'border border-dashed border-stone-300 bg-stone-50'
+    ? 'border-2 border-sky-500 bg-sky-200 text-sky-950'
     : badge?.eldest
-      ? 'border-[3px] border-amber-600 bg-amber-50'
-      : 'border-2 border-emerald-700 bg-surface'
-  const width = isSpouse ? 'w-18 sm:w-20 md:w-22' : 'w-20 sm:w-24 md:w-28'
+      ? 'border-2 border-red-900 bg-red-800 text-white'
+      : 'border-2 border-red-400 bg-red-200 text-red-950'
+  const tagged = Boolean(badge || (isSpouse && role))
 
   const content = (
     <div
-      className={`group relative flex h-full flex-col items-center rounded-2xl py-2 transition-[translate,box-shadow] duration-300 hover:-translate-y-1 ${isSpouse ? 'justify-center' : 'justify-start'} ${frame} ${badge ? 'pt-3.5' : ''} ${showAvatar ? `px-1 hover:shadow-soft-hover ${width}` : 'px-3'}`}>
-      {badge && (
+      className={`group relative flex h-full flex-col items-center justify-start rounded-2xl py-2 transition-[translate,box-shadow] duration-300 hover:-translate-y-1 ${frame} ${tagged ? 'pt-3.5' : ''} ${showAvatar ? 'w-20 px-1 hover:shadow-soft-hover sm:w-24 md:w-28' : 'w-20 px-1'}`}>
+      {tagged && (
         <div className='absolute top-0 left-1/2 z-30 -translate-x-1/2 -translate-y-1/2'>
-          <SiblingTag badge={badge} showAdopted={false} />
+          {badge ? (
+            <SiblingTag badge={badge} showAdopted={false} />
+          ) : (
+            <SpouseTag label={role!} />
+          )}
         </div>
       )}
       {onClickCard && (
@@ -144,7 +146,7 @@ function FamilyNodeCard({
       {/* 1. Avatar */}
       {showAvatar && (
         <div className={faded}>
-          <PersonAvatar person={person} small={isSpouse} />
+          <PersonAvatar person={person} />
         </div>
       )}
 
@@ -154,14 +156,11 @@ function FamilyNodeCard({
         <PersonName
           person={person}
           showAvatar={showAvatar}
-          isSpouse={isSpouse}
           onClickName={onClickName}
         />
-        {role && <span className='text-xs text-stone-500 italic'>{role}</span>}
+        {role && !isSpouse && <span className='text-xs'>{role}</span>}
         {note && (
-          <span
-            className='max-w-full truncate text-xs text-amber-700'
-            title={note}>
+          <span className='max-w-full truncate text-xs' title={note}>
             {note}
           </span>
         )}

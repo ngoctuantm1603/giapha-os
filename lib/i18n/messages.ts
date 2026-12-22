@@ -74,6 +74,7 @@ export const messages = {
     vip23Husband: 'Chồng',
     vip23DaughterInLaw: 'Con dâu',
     vip23SonInLaw: 'Con rể',
+    vip24Children: '{count} con',
     vip21UnrecordedMarriage:
       'Có đủ cha mẹ ruột, chưa khai hôn nhân (kiểm tra nếu cần)',
     vip21Branch: 'Phạm vi hiển thị',
@@ -1627,6 +1628,7 @@ export const messages = {
     vip23Husband: 'Husband',
     vip23DaughterInLaw: 'Daughter-in-law',
     vip23SonInLaw: 'Son-in-law',
+    vip24Children: 'Children: {count}',
     vip21UnrecordedMarriage:
       'Both biological parents known; marriage not recorded (review if needed)',
     vip21Branch: 'Display scope',

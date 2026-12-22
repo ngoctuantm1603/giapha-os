@@ -1,12 +1,18 @@
 'use client'
 
 import { Minus, Plus } from 'lucide-react'
-import { memo, useMemo, useSyncExternalStore } from 'react'
+import {
+  memo,
+  useMemo,
+  useSyncExternalStore,
+  type CSSProperties,
+  type ReactNode
+} from 'react'
 
 import { useI18n } from '@/lib/i18n/useI18n'
 import { Person } from '@/types'
 import { EXPORT_IGNORE_PROPS } from '@/utils/exportFilter'
-import type { SiblingBadgeOf } from '@/utils/siblingRank'
+import { spouseRoleKey, type SiblingBadgeOf } from '@/utils/siblingRank'
 import type { CollapseStore } from '@/utils/treeCollapseStore'
 import { splitDrawnChildren } from '@/utils/treeRoot'
 
@@ -33,29 +39,24 @@ export interface TreeRenderContext {
   siblingBadge?: SiblingBadgeOf
 }
 
-/** Beside a root the partner is a wife or husband; below, an in-law. */
-function spouseRoleKey(gender: Person['gender'], level: number) {
-  if (gender === 'male') return level === 0 ? 'vip23Husband' : 'vip23SonInLaw'
-  if (gender === 'female')
-    return level === 0 ? 'vip23Wife' : 'vip23DaughterInLaw'
-  return 'relationSpouse'
-}
-
 /**
  * The +/- button under a tree row. The label names the person so a screen
  * reader can tell the buttons apart; `aria-expanded` carries the state.
  */
 export function TreeExpandToggle({
   name,
+  count,
   isCollapsed,
   onToggle
 }: {
   name: string
+  /** Number of children, written beside the button. */
+  count?: number
   isCollapsed: boolean
   onToggle: (button: HTMLElement) => void
 }) {
   const { t } = useI18n()
-  return (
+  const button = (
     <button
       type='button'
       {...EXPORT_IGNORE_PROPS}
@@ -64,7 +65,7 @@ export function TreeExpandToggle({
         e.preventDefault()
         onToggle(e.currentTarget)
       }}
-      className='absolute -bottom-3 left-1/2 z-100 flex size-6 -translate-x-1/2 items-center justify-center rounded-full border border-stone-200/80 bg-white text-stone-500 transition-colors hover:border-amber-300 hover:text-amber-600'
+      className={`flex size-6 items-center justify-center rounded-full text-stone-600 transition-colors hover:text-amber-700 ${count ? '' : 'absolute -bottom-3 left-1/2 z-100 -translate-x-1/2 border border-stone-300 bg-white'}`}
       title={isCollapsed ? t('expand') : t('collapse')}
       aria-label={t('branchOf', { name })}
       aria-expanded={!isCollapsed}>
@@ -74,6 +75,24 @@ export function TreeExpandToggle({
         <Minus className='h-3.5 w-3.5' />
       )}
     </button>
+  )
+  return count ? <ChildCount count={count}>{button}</ChildCount> : button
+}
+
+/** "3 con" on the line under a couple, with the +/- button when shown. */
+function ChildCount({
+  count,
+  children
+}: {
+  count: number
+  children?: ReactNode
+}) {
+  const { t } = useI18n()
+  return (
+    <div className='absolute -bottom-3 left-1/2 z-100 flex h-6 -translate-x-1/2 items-center rounded-full border border-stone-300 bg-white px-2 text-xs font-medium whitespace-nowrap text-stone-800'>
+      {t('vip24Children', { count })}
+      {children && <span className='-mr-2'>{children}</span>}
+    </div>
   )
 }
 
@@ -131,16 +150,33 @@ const TreeNode = memo(function TreeNode({
   const isCollapsed = branch === 'collapsed'
   const badge = parentId ? ctx.siblingBadge?.(personId, parentId) : null
 
+  // Below a root the line lands on the child, who stands left of the spouses.
+  // A "child of" label is centred over the row, so the line keeps to it.
+  const spouseCount = level > 0 && !parentLabel ? data.spouses.length : 0
+
   return (
-    <li>
+    <li
+      className={
+        spouseCount > 1
+          ? `many-spouses ${spouseCount > 2 ? 'three-spouses' : ''}`
+          : undefined
+      }
+      style={
+        spouseCount
+          ? ({
+              '--drop': `calc(${spouseCount} * (var(--tree-card) + 6px) / 2)`
+            } as CSSProperties)
+          : undefined
+      }>
+      {/* Outside the container: its first element is stretched to the level */}
+      {parentLabel && (
+        <p className='mx-auto mb-1 w-fit max-w-52 rounded-md border border-amber-200 bg-amber-50 px-2 py-1 text-sm text-amber-800'>
+          {t('childOf', { parents: parentLabel })}
+        </p>
+      )}
       <div
         className='node-container inline-flex flex-col items-center'
         data-level={level}>
-        {parentLabel && (
-          <p className='mb-1 max-w-52 rounded-md border border-amber-200 bg-amber-50 px-2 py-1 text-sm text-amber-800'>
-            {t('childOf', { parents: parentLabel })}
-          </p>
-        )}
         {/* Main Person & Spouses Row */}
         <div
           className={`relative z-10 flex h-full items-stretch gap-1.5 ${badge && parentLabel ? 'mt-3' : ''}`}>
@@ -167,7 +203,7 @@ const TreeNode = memo(function TreeNode({
                 role={
                   spouseData.coParent
                     ? undefined
-                    : t(spouseRoleKey(spouseData.person.gender, level))
+                    : t(spouseRoleKey(spouseData.person.gender, level === 0))
                 }
                 isRingVisible={!spouseData.coParent}
                 note={
@@ -180,8 +216,12 @@ const TreeNode = memo(function TreeNode({
           ))}
 
           {/* Expand/Collapse Toggle – centered on the row */}
+          {hasChildren && ctx.hideExpandButtons && (
+            <ChildCount count={data.children.length} />
+          )}
           {!ctx.hideExpandButtons && hasChildren && (
             <TreeExpandToggle
+              count={data.children.length}
               name={data.person.full_name}
               isCollapsed={isCollapsed}
               onToggle={(button) => ctx.toggleCollapse(personId, button)}

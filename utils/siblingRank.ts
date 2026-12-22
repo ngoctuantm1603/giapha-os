@@ -139,3 +139,10 @@ export function makeSiblingBadges(
     }
   }
 }
+
+/** Beside a root the partner is a wife or husband; below, an in-law. */
+export function spouseRoleKey(gender: Person['gender'], isRoot: boolean) {
+  if (gender === 'male') return isRoot ? 'vip23Husband' : 'vip23SonInLaw'
+  if (gender === 'female') return isRoot ? 'vip23Wife' : 'vip23DaughterInLaw'
+  return 'relationSpouse'
+}

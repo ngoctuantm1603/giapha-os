@@ -1,7 +1,7 @@
 import { useI18n } from '@/lib/i18n/useI18n'
 import type { SiblingBadge } from '@/utils/siblingRank'
 
-/** "Trưởng" in gold, "Con cả" / "Thứ n" in green, plus "Con nuôi". */
+/** "Trưởng", "Con cả" / "Thứ n", plus "Con nuôi". */
 export default function SiblingTag({
   badge,
   showAdopted = true
@@ -23,8 +23,8 @@ export default function SiblingTag({
         <span
           className={`rounded-full border px-2 py-0.5 text-xs leading-tight font-medium ${
             badge.eldest
-              ? 'border-amber-700 bg-amber-700 text-white'
-              : 'border-emerald-700 bg-emerald-50 text-emerald-900'
+              ? 'border-red-900 bg-white font-semibold text-red-900'
+              : 'border-red-400 bg-white text-red-900'
           }`}>
           {label}
         </span>
@@ -34,6 +34,15 @@ export default function SiblingTag({
           {t('vip23Adopted')}
         </span>
       )}
+    </span>
+  )
+}
+
+/** "Con dâu" / "Con rể" / "Vợ" / "Chồng", in the same shape. */
+export function SpouseTag({ label }: { label: string }) {
+  return (
+    <span className='rounded-full border border-sky-500 bg-white px-2 py-0.5 text-xs leading-tight font-medium whitespace-nowrap text-sky-950'>
+      {label}
     </span>
   )
 }
