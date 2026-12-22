@@ -6,6 +6,7 @@ import { useMemo, useState } from 'react'
 import { useMemberListView } from '@/context/useMemberListView'
 import { useI18n } from '@/lib/i18n/useI18n'
 import { Person, Relationship } from '@/types'
+import { makeSiblingBadges } from '@/utils/siblingRank'
 import { buildAdjacencyLists } from '@/utils/treeHelpers'
 import { makeDrawnElsewhere } from '@/utils/treeRoot'
 
@@ -50,6 +51,11 @@ export default function MindmapTree({
     [relationships, personsMap]
   )
 
+  const siblingBadge = useMemo(
+    () => makeSiblingBadges(personsMap, relationships),
+    [personsMap, relationships]
+  )
+
   const drawnElsewhere = useMemo(
     () => makeDrawnElsewhere(roots, personsMap, relationships),
     [roots, personsMap, relationships]
@@ -58,6 +64,7 @@ export default function MindmapTree({
   const ctx: MindmapContextData = useMemo(() => {
     return {
       drawnElsewhere,
+      siblingBadge,
       personsMap,
       relationships,
       adj,
@@ -88,7 +95,8 @@ export default function MindmapTree({
     autoCollapseLevel,
     expandSignal,
     setMemberModalId,
-    drawnElsewhere
+    drawnElsewhere,
+    siblingBadge
   ])
 
   if (roots.length === 0) {

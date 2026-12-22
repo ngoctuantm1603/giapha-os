@@ -10,6 +10,7 @@ import RootSelector from '@/components/RootSelector'
 import { useMemberListView } from '@/context/useMemberListView'
 import { useI18n } from '@/lib/i18n/useI18n'
 import { Person, Relationship } from '@/types'
+import { withAutoBirthOrder } from '@/utils/siblingRank'
 import {
   pickAllRoots,
   ROOT_STORAGE_KEY,
@@ -47,13 +48,19 @@ interface MembersViewsProps {
 }
 
 export default function MembersViews({
-  persons,
+  persons: storedPersons,
   relationships,
   canEdit = false,
   defaultMeId = null
 }: MembersViewsProps) {
   const { view: currentView, rootId, setRootId } = useMemberListView()
   const searchParams = useSearchParams()
+
+  // Children entered without a birth order are ranked in entry order
+  const persons = useMemo(
+    () => withAutoBirthOrder(storedPersons, relationships),
+    [storedPersons, relationships]
+  )
 
   // Prepare map and roots for tree views
   const { personsMap, roots } = useMemo(() => {

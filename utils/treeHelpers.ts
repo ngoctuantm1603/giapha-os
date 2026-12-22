@@ -36,6 +36,8 @@ export interface AdjacencyLists {
   spousesByPersonId: Map<string, SpouseData[]>
   childrenByPersonId: Map<string, Person[]>
   parentsByChild?: Map<string, string[]>
+  /** Birth parents only; the rest of parentsByChild are adoptive. */
+  bioParentsByChild?: Map<string, string[]>
 }
 
 export interface TreeFilterOptions {
@@ -114,7 +116,16 @@ export function buildAdjacencyLists(
         spousesByPersonId.set(a, [...list, { person, coParent: true }])
     }
   }
-  return { spousesByPersonId, childrenByPersonId: children, parentsByChild }
+  const bioParentsByChild = new Map<string, string[]>()
+  for (const [key, ids] of typedParents)
+    if (key.endsWith(':biological_child'))
+      bioParentsByChild.set(key.slice(0, -':biological_child'.length), ids)
+  return {
+    spousesByPersonId,
+    childrenByPersonId: children,
+    parentsByChild,
+    bioParentsByChild
+  }
 }
 
 /**
@@ -311,7 +322,16 @@ export function groupedTreeChildren(
     (Person & { parentLabel?: string; parentGroup: string })[]
   >()
   for (const child of children) {
-    const actual = [...(adj.parentsByChild?.get(child.id) ?? [])].sort(
+    // Drawn under one couple, a child with birth and adoptive parents belongs
+    // to that couple only: do not name the other family here.
+    const all = adj.parentsByChild?.get(child.id) ?? []
+    const bio = adj.bioParentsByChild?.get(child.id) ?? []
+    const adoptive = all.filter((id) => !bio.includes(id))
+    const underBio = bio.some((id) => visible.has(id))
+    const underAdoptive = adoptive.some((id) => visible.has(id))
+    const relevant =
+      underBio === underAdoptive ? all : underBio ? bio : adoptive
+    const actual = [...relevant].sort(
       (a, b) =>
         Number(b === personId) - Number(a === personId) || a.localeCompare(b)
     )

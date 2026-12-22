@@ -10,6 +10,7 @@ import { useI18n } from '@/lib/i18n/useI18n'
 import { Person, Relationship } from '@/types'
 import { EXPORT_IGNORE_PROPS } from '@/utils/exportFilter'
 import { lifeYearsLabel } from '@/utils/memberSearch'
+import type { SiblingBadge, SiblingBadgeOf } from '@/utils/siblingRank'
 import { getAvatarBg } from '@/utils/styleHelpers'
 import {
   AdjacencyLists,
@@ -21,6 +22,7 @@ import {
 import { splitDrawnChildren } from '@/utils/treeRoot'
 
 import DefaultAvatar from './DefaultAvatar'
+import SiblingTag from './SiblingTag'
 
 export interface MindmapContextData {
   personsMap: Map<string, Person>
@@ -39,6 +41,8 @@ export interface MindmapContextData {
   setMemberModalId: (id: string | null) => void
   /** Whole-family view: root name whose branch already shows these descendants. */
   drawnElsewhere?: (personId: string, rootId: string) => string | null
+  /** Eldest / nth / adopted, seen from the parent the child is drawn under. */
+  siblingBadge?: SiblingBadgeOf
 }
 
 const NO_ANCESTORS: ReadonlySet<string> = new Set()
@@ -115,8 +119,10 @@ function InLawBadge({ person }: { person: Person }) {
 function NodeCard({
   person,
   ctx,
-  spouses
+  spouses,
+  badge
 }: {
+  badge?: SiblingBadge | null
   person: Person
   ctx: MindmapContextData
   spouses: { person: Person; note?: string | null; coParent?: boolean }[]
@@ -124,7 +130,7 @@ function NodeCard({
   const { t } = useI18n()
   return (
     <div
-      className={`group/card relative flex flex-wrap items-center gap-2 overflow-hidden rounded-2xl border border-stone-200/60 bg-white/60 p-2 transition duration-300 hover:border-amber-300 hover:bg-white/90 sm:p-2.5 ${person.is_deceased ? 'opacity-80 grayscale-[0.3]' : ''}`}>
+      className={`group/card relative flex flex-wrap items-center gap-2 overflow-hidden rounded-2xl p-2 transition duration-300 sm:p-2.5 ${badge?.eldest ? 'border-[3px] border-amber-600 bg-amber-50' : 'border-2 border-emerald-700 bg-white'}`}>
       <button
         type='button'
         aria-label={person.full_name}
@@ -132,7 +138,8 @@ function NodeCard({
         onClick={() => ctx.setMemberModalId(person.id)}
       />
       <div className='relative z-10 flex w-full items-center gap-2.5'>
-        <div className='flex min-w-0 flex-1 items-center gap-2.5'>
+        <div
+          className={`flex min-w-0 flex-1 items-center gap-2.5 ${person.is_deceased ? 'opacity-80 grayscale-[0.3]' : ''}`}>
           {ctx.showAvatar && <NodeAvatar person={person} />}
           <div className='flex min-w-0 flex-1 flex-col'>
             <span className='mb-0.5 truncate text-sm leading-tight font-medium text-stone-900 transition-colors group-hover/card:text-amber-700'>
@@ -158,6 +165,7 @@ function NodeCard({
             <InLawBadge person={person} />
           </div>
         </div>
+        {badge && <SiblingTag badge={badge} />}
 
         {/* Spouses attached to node */}
         {spouses.length > 0 && <SpouseChips spouses={spouses} ctx={ctx} />}
@@ -186,7 +194,7 @@ function SpouseChips({
               e.stopPropagation()
               ctx.setMemberModalId(spouseData.person.id)
             }}
-            className={`group/spouse flex cursor-pointer flex-col items-center gap-1 rounded-xl border border-stone-200/60 bg-stone-50/50 p-1.5 transition hover:border-amber-300 hover:bg-white ${spouseData.person.is_deceased ? 'opacity-80 grayscale-[0.3]' : ''}`}
+            className={`group/spouse flex cursor-pointer flex-col items-center gap-1 rounded-xl border border-dashed border-stone-300 bg-stone-50 p-1.5 transition hover:border-amber-300 hover:bg-white ${spouseData.person.is_deceased ? 'opacity-80 grayscale-[0.3]' : ''}`}
             title={
               spouseData.coParent
                 ? t('vip21CoParent')
@@ -288,6 +296,7 @@ export function ExpandToggle({
 export const MindmapNode = memo(
   ({
     personId,
+    parentId,
     parentLabel,
     level = 0,
     isLast = false,
@@ -296,6 +305,8 @@ export const MindmapNode = memo(
     ctx
   }: {
     personId: string
+    /** The person this node is drawn under; none for a root. */
+    parentId?: string
     /** The root this node is drawn under; defaults to the node itself. */
     rootId?: string
     parentLabel?: string
@@ -364,7 +375,12 @@ export const MindmapNode = memo(
             />
           </div>
 
-          <NodeCard person={data.person} ctx={ctx} spouses={data.spouses} />
+          <NodeCard
+            person={data.person}
+            ctx={ctx}
+            spouses={data.spouses}
+            badge={parentId ? ctx.siblingBadge?.(personId, parentId) : null}
+          />
         </div>
         {elsewhere && (
           <p className='ml-7 text-xs text-stone-500'>
@@ -386,6 +402,7 @@ export const MindmapNode = memo(
                   <MindmapNode
                     key={child.id}
                     personId={child.id}
+                    parentId={personId}
                     parentLabel={child.parentLabel}
                     level={level + 1}
                     isLast={index === children.length - 1}

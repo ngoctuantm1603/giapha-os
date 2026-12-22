@@ -19,6 +19,7 @@ import { useMemberListView } from '@/context/useMemberListView'
 import { usePanZoom } from '@/hooks/usePanZoom'
 import { useI18n } from '@/lib/i18n/useI18n'
 import { Person, Relationship } from '@/types'
+import { makeSiblingBadges } from '@/utils/siblingRank'
 import { createCollapseStore } from '@/utils/treeCollapseStore'
 import {
   buildAdjacencyLists,
@@ -141,6 +142,11 @@ export default function FamilyTree({
       }
     },
     [personsMap, adj, filters]
+  )
+
+  const siblingBadge = useMemo(
+    () => makeSiblingBadges(personsMap, relationships),
+    [personsMap, relationships]
   )
 
   const drawnElsewhere = useMemo(
@@ -361,6 +367,7 @@ export default function FamilyTree({
                 hideExpandButtons={hideExpandButtons}
                 toggleCollapse={toggleCollapse}
                 drawnElsewhere={drawnElsewhere}
+                siblingBadge={siblingBadge}
               />
             </ul>
           </div>
@@ -383,7 +390,8 @@ function MemoizedNodeTree({
   showAvatar,
   hideExpandButtons,
   toggleCollapse,
-  drawnElsewhere
+  drawnElsewhere,
+  siblingBadge
 }: { roots: Person[] } & TreeRenderContext) {
   const ctx = useMemo(
     () => ({
@@ -393,7 +401,8 @@ function MemoizedNodeTree({
       showAvatar,
       hideExpandButtons,
       toggleCollapse,
-      drawnElsewhere
+      drawnElsewhere,
+      siblingBadge
     }),
     [
       getTreeData,
@@ -402,7 +411,8 @@ function MemoizedNodeTree({
       showAvatar,
       hideExpandButtons,
       toggleCollapse,
-      drawnElsewhere
+      drawnElsewhere,
+      siblingBadge
     ]
   )
   return <FamilyTreeNodeRenderer roots={roots} ctx={ctx} />

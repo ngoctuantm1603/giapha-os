@@ -6,6 +6,7 @@ import { memo, useMemo, useSyncExternalStore } from 'react'
 import { useI18n } from '@/lib/i18n/useI18n'
 import { Person } from '@/types'
 import { EXPORT_IGNORE_PROPS } from '@/utils/exportFilter'
+import type { SiblingBadgeOf } from '@/utils/siblingRank'
 import type { CollapseStore } from '@/utils/treeCollapseStore'
 import { splitDrawnChildren } from '@/utils/treeRoot'
 
@@ -28,6 +29,16 @@ export interface TreeRenderContext {
   toggleCollapse: (personId: string, button: HTMLElement) => void
   /** Whole-family view: root name whose branch already shows these descendants. */
   drawnElsewhere?: (personId: string, rootId: string) => string | null
+  /** Eldest / nth / adopted, seen from the parent the child is drawn under. */
+  siblingBadge?: SiblingBadgeOf
+}
+
+/** Beside a root the partner is a wife or husband; below, an in-law. */
+function spouseRoleKey(gender: Person['gender'], level: number) {
+  if (gender === 'male') return level === 0 ? 'vip23Husband' : 'vip23SonInLaw'
+  if (gender === 'female')
+    return level === 0 ? 'vip23Wife' : 'vip23DaughterInLaw'
+  return 'relationSpouse'
 }
 
 /**
@@ -72,6 +83,7 @@ export function TreeExpandToggle({
  */
 const TreeNode = memo(function TreeNode({
   personId,
+  parentId,
   parentLabel,
   level,
   ancestors,
@@ -79,6 +91,8 @@ const TreeNode = memo(function TreeNode({
   ctx
 }: {
   personId: string
+  /** The person this node is drawn under; none for a root. */
+  parentId?: string
   parentLabel?: string
   level: number
   rootId: string
@@ -115,6 +129,7 @@ const TreeNode = memo(function TreeNode({
   }
   const hasChildren = shown.length > 0
   const isCollapsed = branch === 'collapsed'
+  const badge = parentId ? ctx.siblingBadge?.(personId, parentId) : null
 
   return (
     <li>
@@ -128,8 +143,13 @@ const TreeNode = memo(function TreeNode({
         )}
         {/* Main Person & Spouses Row */}
         <div
-          className={`relative z-10 flex h-full items-stretch ${ctx.showAvatar ? 'rounded-2xl border border-stone-200/80 bg-white' : ''}`}>
-          <FamilyNodeCard person={data.person} level={level} />
+          className={`relative z-10 flex h-full items-stretch gap-1.5 ${badge && parentLabel ? 'mt-3' : ''}`}>
+          <FamilyNodeCard
+            person={data.person}
+            level={level}
+            badge={badge}
+            role={badge?.adopted ? t('vip23Adopted') : undefined}
+          />
 
           {/* A ring before every spouse: each is married to the person on
               the left (a "+" before the second read as an add button). */}
@@ -143,6 +163,12 @@ const TreeNode = memo(function TreeNode({
                   : data.person!.full_name + ' · ' + t('relationSpouse')
               }>
               <FamilyNodeCard
+                isSpouse
+                role={
+                  spouseData.coParent
+                    ? undefined
+                    : t(spouseRoleKey(spouseData.person.gender, level))
+                }
                 isRingVisible={!spouseData.coParent}
                 note={
                   spouseData.coParent ? t('vip2SharedParents') : spouseData.note
@@ -185,6 +211,7 @@ const TreeNode = memo(function TreeNode({
                       <TreeNode
                         key={child.id}
                         personId={child.id}
+                        parentId={personId}
                         level={level + 1}
                         ancestors={path}
                         rootId={rootId}
@@ -198,6 +225,7 @@ const TreeNode = memo(function TreeNode({
                 <TreeNode
                   key={child.id}
                   personId={child.id}
+                  parentId={personId}
                   parentLabel={child.parentLabel}
                   level={level + 1}
                   ancestors={path}
