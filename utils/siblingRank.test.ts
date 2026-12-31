@@ -57,7 +57,7 @@ test('a stored order wins; the missing one takes the free rank', () => {
   expect(withAutoBirthOrder(filled, links)).toBe(filled)
 })
 
-test('the eldest son is the heir even after older sisters', () => {
+test('an older daughter is the first child, regardless of younger sons', () => {
   const people = [
     p('dad', 'male'),
     p('yen', 'female', 1),
@@ -69,8 +69,8 @@ test('the eldest son is the heir even after older sisters', () => {
     r('dad', 'tien'),
     r('dad', 'hau')
   ])
-  expect(of('hau', 'dad')?.eldest).toBe(true)
-  expect(of('yen', 'dad')).toEqual({ eldest: false, rank: 1, adopted: false })
+  expect(of('hau', 'dad')).toEqual({ eldest: false, rank: 5, adopted: false })
+  expect(of('yen', 'dad')).toEqual({ eldest: true, rank: 1, adopted: false })
 })
 
 test('a family with daughters only marks the first daughter', () => {
@@ -120,4 +120,73 @@ test('birth and adoptive parents are kept apart in each branch', () => {
     expect(new Set(rows.map((x) => x.parentGroup)).size).toBe(1)
     expect(rows.every((x) => x.parentLabel === undefined)).toBe(true)
   }
+})
+
+test('each exact parent group has its own first child regardless of gender', () => {
+  const people = [
+    p('dad', 'male'),
+    p('wife1', 'female'),
+    p('wife2', 'female'),
+    p('girl', 'female', 1),
+    p('boy', 'male', 2),
+    p('other', 'other', 1),
+    p('unconfirmed', 'male', 2)
+  ]
+  const links = [
+    r('dad', 'wife1', 'marriage'),
+    r('dad', 'wife2', 'marriage'),
+    r('dad', 'girl'),
+    r('wife1', 'girl'),
+    r('dad', 'boy'),
+    r('wife1', 'boy'),
+    r('dad', 'other'),
+    r('wife2', 'other'),
+    r('dad', 'unconfirmed')
+  ]
+  const of = badges(people, links)
+  expect(of('girl', 'dad')?.eldest).toBe(true)
+  expect(of('girl', 'wife1')?.eldest).toBe(true)
+  expect(of('boy', 'dad')?.eldest).toBe(false)
+  expect(of('other', 'dad')?.eldest).toBe(true)
+  expect(of('other', 'wife2')?.eldest).toBe(true)
+  expect(of('unconfirmed', 'dad')?.eldest).toBe(false)
+})
+
+test('a known rank 2 is never relabelled as first if rank 1 has not been entered', () => {
+  const of = badges([p('dad', 'male'), p('son', 'male', 2)], [r('dad', 'son')])
+  expect(of('son', 'dad')).toEqual({ eldest: false, rank: 2, adopted: false })
+})
+
+test('duplicate historical rank 1 does not highlight an arbitrary winner', () => {
+  const of = badges(
+    [p('dad', 'male'), p('a', 'female', 1), p('b', 'male', 1)],
+    [r('dad', 'a'), r('dad', 'b')]
+  )
+  expect(of('a', 'dad')?.eldest).toBe(false)
+  expect(of('b', 'dad')?.eldest).toBe(false)
+})
+
+test('a spouse-only child uses its actual parent group and an unrelated profile has no badge', () => {
+  const of = badges(
+    [
+      p('dad', 'male'),
+      p('wife', 'female'),
+      p('child', 'female', 1),
+      p('stranger', 'male')
+    ],
+    [r('dad', 'wife', 'marriage'), r('wife', 'child')]
+  )
+  expect(of('child', 'dad')).toEqual({ eldest: true, rank: 1, adopted: false })
+  expect(of('stranger', 'dad')).toBeNull()
+})
+
+test('display fallback respects typed parent groups and leaves saved input unchanged', () => {
+  const people = [p('dad', 'male'), p('birth', 'female'), p('adopted', 'male')]
+  const links = [r('dad', 'birth'), r('dad', 'adopted', 'adopted_child')]
+  const filled = withAutoBirthOrder(people, links)
+  expect(filled.map((x) => x.birth_order)).toEqual([null, 1, 1])
+  expect(people.map((x) => x.birth_order)).toEqual([null, null, null])
+  const of = badges(people, links)
+  expect(of('birth', 'dad')).toEqual({ eldest: true, rank: 1, adopted: false })
+  expect(of('adopted', 'dad')).toEqual({ eldest: true, rank: 1, adopted: true })
 })

@@ -1,7 +1,7 @@
 import { useI18n } from '@/lib/i18n/useI18n'
 import type { SiblingBadge } from '@/utils/siblingRank'
 
-/** "Trưởng", "Con cả" / "Thứ n", plus "Con nuôi". */
+/** "Con đầu" / "Con thứ n", plus "Con nuôi". */
 export default function SiblingTag({
   badge,
   showAdopted = true

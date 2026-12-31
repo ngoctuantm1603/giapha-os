@@ -42,7 +42,8 @@ export function withAutoBirthOrder<T extends RankPerson>(
   for (const p of persons) {
     const parents = bio.get(p.id) ?? adopted.get(p.id)
     if (!parents) continue
-    const key = [...parents].sort().join(',')
+    const key =
+      (bio.has(p.id) ? 'bio:' : 'adopted:') + [...parents].sort().join(',')
     groups.set(key, [...(groups.get(key) ?? []), p])
   }
   const filled = new Map<string, number>()
@@ -68,7 +69,7 @@ export function withAutoBirthOrder<T extends RankPerson>(
 }
 
 export interface SiblingBadge {
-  /** The household's eldest son, or its eldest daughter when it has no son. */
+  /** Confirmed or display-inferred rank 1 in this actual parent group. */
   eldest: boolean
   /** Place among the siblings; null when unknown. */
   rank: number | null
@@ -90,52 +91,58 @@ export function makeSiblingBadges(
   personsMap: ReadonlyMap<string, RankPerson>,
   relationships: Link[]
 ): SiblingBadgeOf {
-  const { bio, adopted, enteredAt } = indexParents(relationships)
-  const children = new Map<string, RankPerson[]>()
+  const { bio, adopted } = indexParents(relationships)
   const spouses = new Map<string, string[]>()
-  const push = <V>(m: Map<string, V[]>, k: string, v: V) => {
+  const push = (m: Map<string, string[]>, k: string, v: string) => {
     const list = m.get(k) ?? []
     if (!list.includes(v)) m.set(k, [...list, v])
   }
   for (const r of relationships) {
-    if (isChildLink(r)) {
-      const child = personsMap.get(r.person_b)
-      if (child) push(children, r.person_a, child)
-    } else if (r.type === 'marriage') {
+    if (r.type === 'marriage') {
       push(spouses, r.person_a, r.person_b)
       push(spouses, r.person_b, r.person_a)
     }
   }
 
-  const eldestOf = new Map<string, string>()
-  for (const [parentId, list] of children) {
-    const sons = list.filter((c) => c.gender === 'male')
-    const daughters = list.filter((c) => c.gender === 'female')
-    const pool = sons.length > 0 ? sons : daughters
-    // Children of different marriages may carry the same rank: then the
-    // birth year decides, then who was entered first.
-    const [first] = [...pool].sort(
-      (a, b) =>
-        (a.birth_order ?? Infinity) - (b.birth_order ?? Infinity) ||
-        (a.birth_year ?? Infinity) - (b.birth_year ?? Infinity) ||
-        (enteredAt.get(a.id) ?? '').localeCompare(enteredAt.get(b.id) ?? '') ||
-        a.id.localeCompare(b.id)
-    )
-    if (first) eldestOf.set(parentId, first.id)
+  // A rank belongs to the actual parent group, not to a father's combined
+  // list across marriages. Gender or birth year must never turn rank 2 into 1.
+  const firstByGroup = new Map<string, Set<string>>()
+  const groupKey = (parents: string[], isAdopted: boolean) =>
+    (isAdopted ? 'adopted:' : 'bio:') + [...parents].sort().join(',')
+  for (const child of personsMap.values()) {
+    if (child.birth_order !== 1) continue
+    for (const [parents, isAdopted] of [
+      [bio.get(child.id), false],
+      [adopted.get(child.id), true]
+    ] as const) {
+      if (!parents?.length) continue
+      const key = groupKey(parents, isAdopted)
+      const first = firstByGroup.get(key) ?? new Set<string>()
+      first.add(child.id)
+      firstByGroup.set(key, first)
+    }
   }
 
   return (childId, parentId) => {
     const child = personsMap.get(childId)
     if (!child) return null
+    const biological = bio.get(childId) ?? []
+    const adoptive = adopted.get(childId) ?? []
+    // Direct parent links take precedence over the spouse's links.
     const parent = [parentId, ...(spouses.get(parentId) ?? [])].find(
-      (id) =>
-        bio.get(childId)?.includes(id) || adopted.get(childId)?.includes(id)
+      (id) => biological.includes(id) || adoptive.includes(id)
     )
     if (!parent) return null
+    const isAdopted = !biological.includes(parent)
+    const first = firstByGroup.get(
+      groupKey(isAdopted ? adoptive : biological, isAdopted)
+    )
     return {
-      eldest: eldestOf.get(parent) === childId,
+      // If old data contains duplicate rank 1, do not highlight an arbitrary
+      // winner. The order editor / data-quality check can resolve it.
+      eldest: first?.size === 1 && first.has(childId),
       rank: child.birth_order,
-      adopted: !bio.get(childId)?.includes(parent)
+      adopted: isAdopted
     }
   }
 }

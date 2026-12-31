@@ -1,0 +1,39 @@
+--- manual-controller.py
++++ manual-controller.py
+@@ -18,6 +18,7 @@
+  'Javis OS':('javis','javis-customer-history'),
+  'Ads MCP':('ads-mcp','ads-mcp-deploy','ads-mcp-secrets'),
+  'TDH CRM':('tdh-crm',),
++ 'Gia Pha OS':('giapha-os',),
+  'n8n':('n8n',),
+  'CM TDH':('cm-source','cm-data'),
+  'TDH Media website':('tdh-media-web',),
+@@ -47,7 +48,7 @@
+ ONCE={'n8n','tdh-chat-retired'}
+ CUMULATIVE={'javis-customer-history','seo-history','ribeto-lead'}
+ DAILY={'javis','ads-mcp','9router-native'}
+-NORMAL={'ads-mcp-deploy','ads-mcp-secrets','tdh-crm','cm-source','cm-data','tdh-media-web','ribeto-web','ribeto-quatet-com','ribeto-quatet-vn','ribeto-quatet-source','ribeto-apps-script','seo','seo-secrets','vps-config','vps-secrets'}
++NORMAL={'giapha-os','ads-mcp-deploy','ads-mcp-secrets','tdh-crm','cm-source','cm-data','tdh-media-web','ribeto-web','ribeto-quatet-com','ribeto-quatet-vn','ribeto-quatet-source','ribeto-apps-script','seo','seo-secrets','vps-config','vps-secrets'}
+ def load(name,file):
+  spec=importlib.util.spec_from_file_location(name,BASE/file)
+  m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m);return m
+@@ -84,6 +85,11 @@
+   elif any(x.startswith('SEO_HISTORY_CHECKPOINT_COMMITTED ') for x in lines):status='PUBLISHED_VERIFIED'
+   else:return {'status':'FAILED','reason':'missing verified result marker'}
+   entry=json.loads((BASE/'SEO-HISTORY-VERIFIED.json').read_text())['latest']
++ elif group=='giapha-os':
++  if any(x.startswith('GIAPHA_UNCHANGED_VERIFIED ') for x in lines):status='UNCHANGED_VERIFIED'
++  elif any(x.startswith('GIAPHA_CHECKPOINT_COMMITTED ') for x in lines):status='PUBLISHED_VERIFIED'
++  else:return {'status':'FAILED','reason':'missing verified Gia Pha result'}
++  entry=json.loads((BASE/'GIAPHA-VERIFIED-BASELINE.json').read_text())
+  elif group=='tdh-crm':
+   if any(x.startswith('CRM_UNCHANGED_VERIFIED ') for x in lines):status='UNCHANGED_VERIFIED'
+   elif any(x.startswith('CRM_CHECKPOINT_COMMITTED ') for x in lines):status='PUBLISHED_VERIFIED'
+@@ -219,6 +225,7 @@
+      result=run_child(group,[SCRIPT[group],'--purpose',args.snapshot_9router])
+      if result['status']=='PUBLISHED_VERIFIED':result['purpose']=args.snapshot_9router
+     elif group=='tdh-crm':result=run_child(group,['crm-backup-on-change.py'])
++    elif group=='giapha-os':result=run_child(group,['giapha-backup-on-change.py'])
+     elif group=='9router-native':result=run_child(group,[SCRIPT[group],'--check-current'])
+     elif group in ('javis','ads-mcp'):
+      entry=previous.get(group,{}).get('normal') or known_archive(group)

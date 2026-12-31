@@ -1,0 +1,11 @@
+--- policy-model.py
++++ policy-model.py
+@@ -7,7 +7,7 @@
+ import calendar, hashlib, json
+ TZ=ZoneInfo('Asia/Ho_Chi_Minh')
+ DAILY=frozenset(('9router-native','javis','ads-mcp'))
+-CHANGE=frozenset(('tdh-crm','cm-source','cm-data','tdh-media-web','ribeto-web','ribeto-quatet-com','ribeto-quatet-vn','ribeto-quatet-source','ribeto-apps-script','ribeto-lead','seo','vps-config','ads-mcp-deploy','ads-mcp-secrets','seo-secrets','vps-secrets'))
++CHANGE=frozenset(('giapha-os','tdh-crm','cm-source','cm-data','tdh-media-web','ribeto-web','ribeto-quatet-com','ribeto-quatet-vn','ribeto-quatet-source','ribeto-apps-script','ribeto-lead','seo','vps-config','ads-mcp-deploy','ads-mcp-secrets','seo-secrets','vps-secrets'))
+ CUMULATIVE=frozenset(('javis-customer-history','seo-history','ribeto-lead-history'))
+ ONE_TIME=frozenset(('n8n','tdh-chat-retired'))
+ @dataclass(frozen=True)
