@@ -10,6 +10,9 @@ docker exec giapha-db pg_dumpall -U postgres --globals-only >"$b/postgres-global
 tar -C /opt/giapha-supabase/docker --exclude=volumes/db/data --exclude='*.log' -czf "$b/supabase-config-and-storage.tar.gz" .
 git -C /opt/giapha-os rev-parse HEAD >"$b/source-commit.txt"
 git -C /opt/giapha-os bundle create "$b/source.bundle" --all
+# The deployed checkout may be shallow; a complete working tree is recoverable without GitHub.
+git -C /opt/giapha-os archive --format=tar.gz --output="$b/source-tree.tar.gz" HEAD
+tar -tzf "$b/source-tree.tar.gz" >/dev/null
 cp -p /opt/giapha-os/.env.local "$b/web.env.local"
 docker inspect giapha-web --format '{{.Image}}' >"$b/web-image-id.txt"
 cat >"$b/counts.sql" <<'SQL'
@@ -32,7 +35,7 @@ docker exec -i giapha-db psql -U postgres -d postgres -At -v ON_ERROR_STOP=1 <"$
 docker exec -i giapha-db pg_restore --list <"$b/postgres.dump" >"$b/restore-list.txt"
 tar -tzf "$b/supabase-config-and-storage.tar.gz" >/dev/null
 git -C /opt/giapha-os bundle verify "$b/source.bundle" >/dev/null
-(cd "$b"; sha256sum postgres.dump postgres-globals.sql supabase-config-and-storage.tar.gz source.bundle source-commit.txt web.env.local web-image-id.txt counts.sql counts.txt digests.sql digests.txt restore-list.txt >SHA256SUMS; sha256sum -c SHA256SUMS)
+(cd "$b"; sha256sum postgres.dump postgres-globals.sql supabase-config-and-storage.tar.gz source.bundle source-tree.tar.gz source-commit.txt web.env.local web-image-id.txt counts.sql counts.txt digests.sql digests.txt restore-list.txt >SHA256SUMS; sha256sum -c SHA256SUMS)
 
 image=$(docker inspect giapha-db --format '{{.Image}}')
 restore=giapha-capture-$(openssl rand -hex 6)

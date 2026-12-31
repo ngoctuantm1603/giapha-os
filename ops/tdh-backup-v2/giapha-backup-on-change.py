@@ -36,7 +36,7 @@ def normalized_sql_hash(path, command=None):
     return h.hexdigest()
 
 def fingerprint(path):
-    h = hashlib.sha256()
+    h = hashlib.sha256(b'giapha-v2-snapshot-format-2\0')
     for name in ('source-commit.txt', 'web-image-id.txt', 'web.env.local', 'digests.txt'):
         h.update(name.encode() + b'\0' + hashlib.sha256((path / name).read_bytes()).digest())
     h.update(normalized_sql_hash(path / 'postgres.dump', ['docker','exec','-i','giapha-db','pg_restore','-f','-']).encode())
